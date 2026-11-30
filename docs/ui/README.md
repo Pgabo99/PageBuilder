@@ -15,3 +15,5 @@ Az U4 „előtte” állapota megegyezik az `u3-after/editor-light.jpg` és az `
 Az U6 „előtte” állapota az `u4-after/` képeivel azonos nézetek; az új elrendezést (tapadó eszköztár, összecsukható oldalbeállítások, előnézet-vászon, mobil nézetváltó) az `u6-after/` mutatja.
 
 Az U5 „előtte” állapota: egyetlen hosszú mezőoszlop (lásd `u4-after/editor-light.jpg`, a címsor szerkesztője ~700 px); az új csoportosítást az `u5-after/` mutatja.
+
+Az U9 „előtte” állapota az `u2-after/website-*` és `u1-after/dashboard-*` képeivel azonos nézetek (egyoszlopos lista, minden sorban „Törlés” gomb); az új kártyás listákat és menüket az `u9-after/` mutatja.

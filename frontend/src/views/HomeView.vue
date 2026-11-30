@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 
 import { websitesApi } from '@/api/websites'
+import AppIcon from '@/components/AppIcon.vue'
 import StatusBlock from '@/components/StatusBlock.vue'
 import { useAsyncData } from '@/composables/useAsyncData'
 
@@ -23,14 +24,15 @@ const websites = computed(() => data.value ?? [])
       empty-text="Még nincs webhelyed. Hozd létre az elsőt!"
       @retry="reload"
     >
-      <ul class="list">
+      <ul class="list card-grid">
         <li v-for="website in websites" :key="website.id" class="list__item">
-          <div>
+          <div class="list__main">
             <RouterLink class="list__title" :to="{ name: 'website', params: { id: website.id } }">
               {{ website.name }}
             </RouterLink>
-            <div class="muted">/sites/{{ website.slug }}/</div>
+            <div class="muted list__meta">/sites/{{ website.slug }}/</div>
           </div>
+          <AppIcon class="list__chevron" name="chevron-right" kind="ui" />
         </li>
       </ul>
     </StatusBlock>

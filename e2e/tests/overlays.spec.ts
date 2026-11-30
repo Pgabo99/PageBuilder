@@ -38,7 +38,8 @@ test('tooltip, toast és megerősítő ablak', async ({ page }) => {
 
   // Megerősítő ablak: veszélyes változat, a Mégsem nem töröl.
   await page.getByRole('link', { name: '← Vissza a webhelyhez' }).click()
-  await page.getByRole('button', { name: 'Törlés' }).last().click()
+  await page.getByRole('button', { name: /műveletei$/ }).last().click()
+  await page.getByRole('menuitem', { name: 'Törlés' }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog).toBeVisible()
   await expect(dialog.getByRole('heading', { name: 'Oldal törlése' })).toBeVisible()
@@ -58,7 +59,8 @@ test('animációk: csökkentett mozgásnál a megerősítő ablak azonnal nyíli
   await createPage(page, `Oldal ${id}`, `oldal-${id}`)
   await page.getByRole('link', { name: '← Vissza a webhelyhez' }).click()
 
-  await page.getByRole('button', { name: 'Törlés' }).last().click()
+  await page.getByRole('button', { name: /műveletei$/ }).last().click()
+  await page.getByRole('menuitem', { name: 'Törlés' }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog).toBeVisible()
   await expect(dialog).toHaveCSS('opacity', '1')

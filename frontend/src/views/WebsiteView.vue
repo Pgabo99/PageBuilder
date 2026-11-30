@@ -5,6 +5,8 @@ import { useRoute, useRouter } from 'vue-router'
 import { errorMessage } from '@/api/client'
 import { pagesApi } from '@/api/pages'
 import { websitesApi } from '@/api/websites'
+import ActionMenu from '@/components/ActionMenu.vue'
+import AppIcon from '@/components/AppIcon.vue'
 import PublishPanel from '@/components/PublishPanel.vue'
 import StatusBlock from '@/components/StatusBlock.vue'
 import { useAsyncData } from '@/composables/useAsyncData'
@@ -86,14 +88,18 @@ const removePage = async (id: number, title: string) => {
           >
             Szerkesztés
           </RouterLink>
-          <button
-            class="btn btn--danger-soft"
-            type="button"
-            :disabled="busy"
-            @click="removeWebsite"
-          >
-            Törlés
-          </button>
+          <ActionMenu label="Webhely műveletei">
+            <button
+              class="menu__item menu__item--danger"
+              type="button"
+              role="menuitem"
+              :disabled="busy"
+              @click="removeWebsite"
+            >
+              <AppIcon name="trash-2" kind="ui" />
+              Webhely törlése
+            </button>
+          </ActionMenu>
         </div>
       </div>
 
@@ -117,20 +123,36 @@ const removePage = async (id: number, title: string) => {
       >
         <ul class="list">
           <li v-for="page in pages.data.value" :key="page.id" class="list__item">
-            <div>
+            <div class="list__main">
               <RouterLink class="list__title" :to="{ name: 'page-edit', params: { id: page.id } }">
                 {{ page.title }}
               </RouterLink>
-              <div class="muted">{{ page.slug }}</div>
+              <div class="muted list__meta">/{{ page.slug }}</div>
             </div>
-            <button
-              class="btn btn--danger-soft"
-              type="button"
-              :disabled="busy"
-              @click="removePage(page.id, page.title)"
-            >
-              Törlés
-            </button>
+            <div class="list__actions">
+              <ActionMenu :label="`${page.title} műveletei`">
+                <button
+                  class="menu__item"
+                  type="button"
+                  role="menuitem"
+                  @click="router.push({ name: 'page-edit', params: { id: page.id } })"
+                >
+                  <AppIcon name="edit-2" kind="ui" />
+                  Szerkesztés
+                </button>
+                <div class="menu__separator" role="separator"></div>
+                <button
+                  class="menu__item menu__item--danger"
+                  type="button"
+                  role="menuitem"
+                  :disabled="busy"
+                  @click="removePage(page.id, page.title)"
+                >
+                  <AppIcon name="trash-2" kind="ui" />
+                  Törlés
+                </button>
+              </ActionMenu>
+            </div>
           </li>
         </ul>
       </StatusBlock>
