@@ -137,7 +137,7 @@ const removePage = async (id: number, title: string) => {
                   role="menuitem"
                   @click="router.push({ name: 'page-edit', params: { id: page.id } })"
                 >
-                  <AppIcon name="chevron-right" kind="ui" />
+                  <AppIcon name="edit-2" kind="ui" />
                   Szerkesztés
                 </button>
                 <div class="menu__separator" role="separator"></div>

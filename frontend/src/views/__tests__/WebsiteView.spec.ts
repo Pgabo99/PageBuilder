@@ -171,6 +171,21 @@ describe('WebsiteView lista', () => {
     expect(items[1]!.classes()).toContain('menu__item--danger')
   })
 
+  it('az oldal menüjének Szerkesztés eleme a szerkesztőre visz', async () => {
+    const wrapper = await mountView()
+    await wrapper.find('.list__item [aria-haspopup="menu"]').trigger('click')
+    await flushPromises()
+
+    await wrapper
+      .findAll('[role="menuitem"]')
+      .find((item) => item.text() === 'Szerkesztés')!
+      .trigger('click')
+    await flushPromises()
+
+    expect(router.currentRoute.value.name).toBe('page-edit')
+    expect(router.currentRoute.value.params.id).toBe(String(page.id))
+  })
+
   it('a webhely törlése a fejléc menüjében van, a Szerkesztés és az Új oldal látható marad', async () => {
     const wrapper = await mountView()
 
