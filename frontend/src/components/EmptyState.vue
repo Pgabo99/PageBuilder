@@ -2,14 +2,17 @@
 import AppIcon from '@/components/AppIcon.vue'
 
 // Üres lista/oldal egységes megjelenítése: ikon, cím, rövid leírás; az alapértelmezett slot a fő művelet.
-withDefaults(defineProps<{ title: string; description?: string; icon?: string }>(), {
-  icon: 'info',
-})
+withDefaults(
+  defineProps<{ title: string; description?: string; icon?: string; iconKind?: 'type' | 'ui' }>(),
+  { icon: 'info' },
+)
 </script>
 
 <template>
   <div class="empty-state">
-    <span class="empty-state__icon" aria-hidden="true"><AppIcon :name="icon" /></span>
+    <span class="empty-state__icon" aria-hidden="true"
+      ><AppIcon :name="icon" :kind="iconKind"
+    /></span>
     <h2 class="empty-state__title">{{ title }}</h2>
     <p v-if="description" class="empty-state__text">{{ description }}</p>
     <div v-if="$slots.default" class="empty-state__action"><slot /></div>

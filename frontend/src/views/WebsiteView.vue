@@ -120,6 +120,7 @@ const removePage = async (id: number, title: string) => {
         :empty="(pages.data.value ?? []).length === 0"
         skeleton="list"
         empty-icon="layout"
+        empty-icon-kind="type"
         empty-title="Még nincs oldal"
         empty-text="Hozd létre a webhely első oldalát."
         @retry="pages.reload"

@@ -13,6 +13,7 @@ defineProps<{
   emptyTitle: string
   emptyText?: string
   emptyIcon?: string
+  emptyIconKind?: 'type' | 'ui'
   skeleton?: 'list' | 'cards'
 }>()
 
@@ -26,7 +27,13 @@ defineEmits<{ retry: [] }>()
     {{ error }}
     <button class="btn btn--secondary" type="button" @click="$emit('retry')">Újra</button>
   </div>
-  <EmptyState v-else-if="empty" :title="emptyTitle" :description="emptyText" :icon="emptyIcon">
+  <EmptyState
+    v-else-if="empty"
+    :title="emptyTitle"
+    :description="emptyText"
+    :icon="emptyIcon"
+    :icon-kind="emptyIconKind"
+  >
     <template v-if="$slots['empty-action']" #default><slot name="empty-action" /></template>
   </EmptyState>
   <slot v-else />

@@ -15,6 +15,16 @@ describe('EmptyState', () => {
     expect(wrapper.find('svg').exists()).toBe(true)
   })
 
+  it('az iconKind a megfelelő ikonkészletből keres', () => {
+    const wrapper = mount(EmptyState, {
+      props: { title: 'Üres', icon: 'layout', iconKind: 'type' },
+    })
+    const missing = mount(EmptyState, { props: { title: 'Üres', icon: 'layout' } })
+
+    expect(wrapper.find('svg').exists()).toBe(true)
+    expect(missing.find('svg').exists()).toBe(false)
+  })
+
   it('a fő művelet a slotból jön, leírás és művelet nélkül nincs üres elem', () => {
     const withAction = mount(EmptyState, {
       props: { title: 'Üres' },

@@ -374,6 +374,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnBeforeUnloa
           <EmptyState
             v-if="form.content.length === 0"
             icon="layout"
+            icon-kind="type"
             title="Az oldal még üres"
             description="Válassz egy komponenst a hozzáadáshoz."
           />
