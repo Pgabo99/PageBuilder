@@ -144,3 +144,8 @@ Közös design tokenek CSS változókban; a vászon és a publikált kimenet azo
 
 - A fogantyú `grip-vertical` ikon (1,5 × 2 rem célterület), hoverre háttér és sötétebb szín, húzáskor akcentusszín és `grabbing` kurzor; `aria-label`/`title`: „Húzd az átrendezéshez”. Érintőképernyőn nincs HTML5 húzás, ott a fel/le gomb marad; a billentyűzetes átrendezés (fel/le) változatlan.
 - Húzás közben a húzott kártya a helyén marad, halványan, kicsit kisebben és szaggatott kerettel; a helykitöltő akcentussávos, „Ide kerül: …” feliratú sáv, amely rövid kifakulással jelenik meg (`--motion-fast`, reduced-motion alatt azonnal). A lista húzás közben nem ugrál (nincs CSS-átmenet), a drop utáni áthelyeződés animált (`list-anim-move`).
+
+### Publikálási panel
+
+- Az állapotot `BadgeLabel` jelzi (Nincs publikálva / Sorban áll / Folyamatban / Publikálva / Hibás), a szöveges állapotsor (`role="status"`) megmarad, így az állapot nem csak színnel közvetített.
+- A „Legutóbbi publikálás részletei” `AppCollapse`-szal nyílik (alapból zárt): állapot, időpont, teljes cím, hiba. Az API csak a legutóbbi publikálást adja, külön előzménylista nincs (backend-változtatás nélkül; lásd `docs/backlog.md`). A polling és a publikálás működése változatlan.
