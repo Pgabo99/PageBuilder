@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import { addComponent, createPage, createWebsite, savePage, signUp, uniqueId } from './helpers'
+import { addComponent, createPage, createWebsite, openGroup, savePage, signUp, uniqueId } from './helpers'
 
 test('legördülő lista: egér, billentyűzet, kijelölés és mentés', async ({ page }) => {
   const id = uniqueId()
@@ -8,6 +8,7 @@ test('legördülő lista: egér, billentyűzet, kijelölés és mentés', async 
   await createWebsite(page, `Webhely ${id}`, `webhely-${id}`)
   await createPage(page, `Oldal ${id}`, `oldal-${id}`)
   await addComponent(page, 'Címsor')
+  await openGroup(page, 'Megjelenés')
 
   const select = page.getByRole('combobox', { name: 'Igazítás' })
   const listId = await select.getAttribute('aria-controls')
@@ -43,6 +44,7 @@ test('legördülő lista: egér, billentyűzet, kijelölés és mentés', async 
   await savePage(page)
   await page.reload()
   await page.locator('.component__toggle', { hasText: /^Címsor/ }).click()
+  await openGroup(page, 'Megjelenés')
   await expect(page.getByRole('combobox', { name: 'Igazítás' })).toHaveAttribute('data-value', 'right')
 })
 

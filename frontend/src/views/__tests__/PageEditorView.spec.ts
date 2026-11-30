@@ -1442,6 +1442,11 @@ describe('PageEditorView', () => {
 
       const open = wrapper.findAll('.settings-group__toggle[aria-expanded="true"]')
       expect(open.map((g) => g.text())).toContain('Megjelenés')
+      expect(
+        groups()
+          .find((g) => g.text().startsWith('Ikon'))!
+          .attributes('aria-expanded'),
+      ).toBe('false')
     })
   })
 })

@@ -51,6 +51,17 @@ describe('SettingsGroup', () => {
     expect(later.find('.inside').exists()).toBe(true)
   })
 
+  it('a felhasználó által becsukott csoport zárva marad, amíg a hiba fennáll', async () => {
+    const wrapper = mount(SettingsGroup, { props: { title: 'Forrás', invalid: true }, slots })
+
+    await wrapper.find('.settings-group__toggle').trigger('click')
+    await flushPromises()
+    await wrapper.setProps({ invalid: true })
+    await flushPromises()
+
+    expect(wrapper.find('.settings-group__toggle').attributes('aria-expanded')).toBe('false')
+  })
+
   it('zárt, hibás csoportnál a fejlécben hibajelzés látszik, nyitva nem', async () => {
     const wrapper = mount(SettingsGroup, { props: { title: 'Forrás', invalid: true }, slots })
     expect(wrapper.find('.badge--danger').exists()).toBe(false)

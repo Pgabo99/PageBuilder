@@ -86,10 +86,9 @@ watch(
   min-width: 0;
 }
 
-/* Többsoros mező, ikonválasztó és listák: teljes szélesség. */
+/* Többsoros mező és ikonválasztó: teljes szélesség. */
 .settings-group__body > :deep(.field:has(textarea)),
-.settings-group__body > :deep(.icon-picker),
-.settings-group__body > :deep(.item-list) {
+.settings-group__body > :deep(.icon-picker) {
   grid-column: 1 / -1;
 }
 </style>
