@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 
 import { addComponent, createPage, createWebsite, signUp, uniqueId } from './helpers'
 
-test('húzófogantyú: ikon, hover, húzással és gombbal átrendezés, reduced-motion', async ({
+test('húzófogantyú: ikon, húzással és gombbal átrendezés', async ({
   page,
 }) => {
   const id = uniqueId()
@@ -23,7 +23,9 @@ test('húzófogantyú: ikon, hover, húzással és gombbal átrendezés, reduced
   await expect(handle).toHaveAttribute('draggable', 'true')
 
   // Húzás: az első kártyát a második alá húzzuk.
-  await handle.dragTo(cards.nth(1), { targetPosition: { x: 80, y: 20 } })
+  // (A beszúrási rést az egér függőleges helye adja: a másik kártya alsó felére ejtünk.)
+  const box = (await cards.nth(1).boundingBox())!
+  await handle.dragTo(cards.nth(1), { targetPosition: { x: 80, y: box.height - 6 } })
   await expect.poll(titles).toEqual(['Szöveg', 'Címsor'])
   await expect(page.locator('.drop-placeholder')).toHaveCount(0)
 
