@@ -149,3 +149,9 @@ Közös design tokenek CSS változókban; a vászon és a publikált kimenet azo
 
 - Az állapotot `BadgeLabel` jelzi (Nincs publikálva / Sorban áll / Folyamatban / Publikálva / Hibás), a szöveges állapotsor (`role="status"`) megmarad, így az állapot nem csak színnel közvetített.
 - A „Legutóbbi publikálás részletei” `AppCollapse`-szal nyílik (alapból zárt): állapot, időpont, teljes cím, hiba. Az API csak a legutóbbi publikálást adja, külön előzménylista nincs (backend-változtatás nélkül; lásd `docs/backlog.md`). A polling és a publikálás működése változatlan.
+
+### Üres állapotok és skeleton
+
+- `EmptyState`: ikon-csempe, cím, rövid leírás és a fő művelet (slot); a `StatusBlock` `empty-title`/`empty-text`/`empty-icon` propokkal és `empty-action` slottal használja. A műveletgomb szövege eltér a fejléc gombjától („Első webhely létrehozása” vs. „Új webhely”), így a szelektorok nem ütköznek.
+- `SkeletonList`: a `StatusBlock` `skeleton="list|cards"` propja kapcsolja be (webhelylista, oldallista); a szöveges állapot (`role="status"`) azonnal jelen van, a váz a `useDelayedFlag` késleltetése után jelenik meg (nincs villogás), reduced-motion alatt nem animált. A szerkesztő betöltése a közös `AppLoader`-t használja.
+- Az üres szerkesztő-oldal ugyanezt az `EmptyState`-et mutatja; az ikon a `type` készletből jön (`icon-kind`).
