@@ -37,7 +37,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: worker
-          image: ghcr.io/pgabo99/pagebuilder-backend:748f5dc719775af37e16f7481e894deaea7ea208
+          image: ghcr.io/pgabo99/pagebuilder-backend:e969c87165e4b1196bf85625737ac3df33d0a956
           # A --timeout kisebb a Redis queue retry_after értékénél (90 s), így egy job nem fut kétszer párhuzamosan.
           command: ["php", "artisan", "queue:work", "--tries=3", "--timeout=60"]
           envFrom:
