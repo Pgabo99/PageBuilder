@@ -3,7 +3,13 @@ import { describe, expect, it } from 'vitest'
 
 import StatusBlock from '../StatusBlock.vue'
 
-const base = { loading: false, error: null, empty: false, emptyText: 'Nincs elem.' }
+const base = {
+  loading: false,
+  error: null,
+  empty: false,
+  emptyTitle: 'Nincs elem',
+  emptyText: 'Hozz létre egyet.',
+}
 
 describe('StatusBlock', () => {
   it('betöltés közben jelzi az állapotot', () => {
@@ -20,10 +26,30 @@ describe('StatusBlock', () => {
     expect(wrapper.emitted('retry')).toHaveLength(1)
   })
 
-  it('üres listánál a megadott szöveget mutatja', () => {
+  it('üres listánál a címet, a leírást és a fő műveletet mutatja', () => {
+    const wrapper = mount(StatusBlock, {
+      props: { ...base, empty: true },
+      slots: { 'empty-action': '<a href="/uj">Létrehozás</a>' },
+    })
+
+    expect(wrapper.find('h2').text()).toBe('Nincs elem')
+    expect(wrapper.text()).toContain('Hozz létre egyet.')
+    expect(wrapper.find('a').text()).toBe('Létrehozás')
+  })
+
+  it('művelet nélkül nem rendel üres műveletsort', () => {
     const wrapper = mount(StatusBlock, { props: { ...base, empty: true } })
 
-    expect(wrapper.text()).toBe('Nincs elem.')
+    expect(wrapper.find('.empty-state__action').exists()).toBe(false)
+  })
+
+  it('skeleton megadásakor a betöltést lista-váz jelzi, enélkül a közös jelző', () => {
+    const skeleton = mount(StatusBlock, { props: { ...base, loading: true, skeleton: 'list' } })
+    const loader = mount(StatusBlock, { props: { ...base, loading: true } })
+
+    expect(skeleton.find('[role="status"]').text()).toBe('Betöltés…')
+    expect(skeleton.findComponent({ name: 'SkeletonList' }).exists()).toBe(true)
+    expect(loader.findComponent({ name: 'SkeletonList' }).exists()).toBe(false)
   })
 
   it('egyébként a tartalmat jeleníti meg', () => {

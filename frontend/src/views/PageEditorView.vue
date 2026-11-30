@@ -13,6 +13,7 @@ import ComponentEditor from '@/components/ComponentEditor.vue'
 import ComponentPicker from '@/components/ComponentPicker.vue'
 import FormField from '@/components/FormField.vue'
 import PagePreview from '@/components/PagePreview.vue'
+import EmptyState from '@/components/EmptyState.vue'
 import StatusBlock from '@/components/StatusBlock.vue'
 import { useConfirm } from '@/composables/useConfirm'
 import { useToast } from '@/composables/useToast'
@@ -296,7 +297,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnBeforeUnloa
       :loading="loading"
       :error="loadError"
       :empty="page === null"
-      empty-text="Az oldal nem található."
+      empty-title="Az oldal nem található."
       @retry="load"
     >
       <div class="editor-bar">
@@ -370,9 +371,12 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnBeforeUnloa
       <div class="editor-grid" :data-view="view">
         <section class="content-pane">
           <h2>Tartalom</h2>
-          <p v-if="form.content.length === 0" class="muted">
-            Az oldal még üres. Adj hozzá egy komponenst!
-          </p>
+          <EmptyState
+            v-if="form.content.length === 0"
+            icon="layout"
+            title="Az oldal még üres"
+            description="Válassz egy komponenst a hozzáadáshoz."
+          />
           <!-- Húzás közben nincs CSS-átmenet, hogy a lista ne ugráljon; a drop utáni átrendezés animált. -->
           <TransitionGroup
             ref="listRef"
