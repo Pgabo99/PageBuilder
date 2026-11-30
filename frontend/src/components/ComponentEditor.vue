@@ -74,8 +74,9 @@ const typeIcon = computed(
         aria-label="Húzd az átrendezéshez"
         title="Húzd az átrendezéshez"
         @dragstart="$emit('dragstart', $event)"
-        >⠿</span
       >
+        <AppIcon name="grip-vertical" kind="ui" />
+      </span>
       <button
         class="component__toggle"
         type="button"
@@ -407,11 +408,36 @@ const typeIcon = computed(
   margin-left: auto;
 }
 
+/* Húzófogantyú: ikon, nagyobb célterület, hoverre és húzáskor jól látható. */
 .component__handle {
+  display: inline-flex;
   flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 2rem;
   color: var(--color-muted);
   cursor: grab;
   user-select: none;
+  border-radius: var(--radius-sm);
+  transition:
+    background-color var(--motion-fast) var(--ease),
+    color var(--motion-fast) var(--ease);
+}
+
+.component__handle :deep(.icon) {
+  width: var(--icon-md);
+  height: var(--icon-md);
+}
+
+.component__handle:hover {
+  color: var(--color-text);
+  background: var(--state-hover);
+}
+
+.component__handle:active {
+  color: var(--color-primary);
+  cursor: grabbing;
 }
 
 .component__fields {

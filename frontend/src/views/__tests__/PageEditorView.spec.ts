@@ -1449,4 +1449,36 @@ describe('PageEditorView', () => {
       ).toBe('false')
     })
   })
+
+  describe('húzófogantyú', () => {
+    it('a fogantyú ikonos, húzható és elnevezett; a billentyűzetes fel/le gomb megmarad', async () => {
+      const wrapper = await mountEditor()
+      const handle = wrapper.find('.component__handle')
+
+      expect(handle.attributes('draggable')).toBe('true')
+      expect(handle.attributes('aria-label')).toBe('Húzd az átrendezéshez')
+      expect(handle.find('svg').attributes('aria-hidden')).toBe('true')
+      expect(handle.text()).toBe('')
+      expect(wrapper.find('[aria-label="Lejjebb"]').exists()).toBe(true)
+      expect(wrapper.find('[aria-label="Feljebb"]').exists()).toBe(true)
+    })
+
+    it('húzás közben a helykitöltő és a halvány elem megjelenik, megszakításkor eltűnik', async () => {
+      const wrapper = await mountEditor()
+      const handle = wrapper.find('.component__handle')
+
+      await handle.trigger('dragstart')
+      wrapper.find('ul.list').trigger('dragover', { clientY: 5000 })
+      await flushPromises()
+
+      expect(wrapper.find('.drop-placeholder').exists()).toBe(true)
+      expect(wrapper.find('.is-dragging').exists()).toBe(true)
+
+      await wrapper.find('ul.list').trigger('dragend')
+      await flushPromises()
+
+      expect(wrapper.find('.drop-placeholder').exists()).toBe(false)
+      expect(wrapper.find('.is-dragging').exists()).toBe(false)
+    })
+  })
 })
