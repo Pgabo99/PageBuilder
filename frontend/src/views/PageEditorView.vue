@@ -611,7 +611,11 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnBeforeUnloa
   position: absolute;
 }
 
-.list-anim-leave-active/* Helykitöltő: finom beszúrási sáv akcentussávval; megjelenéskor kifakul (a tokenek reduced-motion alatt 0 ms). */
+.list-anim-leave-active.drop-placeholder {
+  display: none;
+}
+
+/* Helykitöltő: finom beszúrási sáv akcentussávval; megjelenéskor kifakul (a tokenek reduced-motion alatt 0 ms). */
 .drop-placeholder {
   display: flex;
   align-items: center;
@@ -643,20 +647,6 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnBeforeUnloa
   outline-offset: 2px;
   border-radius: var(--radius-lg);
   transform: scale(0.985);
-}
-
-.drop-placeholder {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 3rem;
-  padding: var(--space-2) var(--space-4);
-  font-weight: var(--weight-semibold);
-  color: var(--color-primary);
-  background: color-mix(in srgb, var(--color-primary) 10%, transparent);
-  border: 2px dashed var(--color-primary);
-  border-radius: var(--radius);
-  pointer-events: none;
 }
 
 h2 {

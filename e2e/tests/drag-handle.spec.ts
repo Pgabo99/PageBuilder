@@ -22,6 +22,27 @@ test('húzófogantyú: ikon, húzással és gombbal átrendezés', async ({
   await expect(handle.locator('svg')).toBeVisible()
   await expect(handle).toHaveAttribute('draggable', 'true')
 
+  // Húzás közbeni állapot (szimulált eseményekkel): halvány elem és akcentussávos helykitöltő.
+  await page.evaluate(() => {
+    const list = document.querySelector('ul.list')!
+    const dt = new DataTransfer()
+    const first = document.querySelector('.component__handle')!
+    first.dispatchEvent(new DragEvent('dragstart', { bubbles: true, cancelable: true, dataTransfer: dt }))
+    const last = [...list.querySelectorAll('[data-component-id]')].at(-1)!.getBoundingClientRect()
+    list.dispatchEvent(
+      new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt, clientY: last.bottom - 2, clientX: last.left + 20 }),
+    )
+  })
+  const placeholder = page.locator('.drop-placeholder')
+  await expect(placeholder).toBeVisible()
+  await expect(placeholder).toHaveText(/Ide kerül: Címsor/)
+  await expect(placeholder).toHaveCSS('animation-name', 'placeholder-in')
+  await expect(placeholder).not.toHaveCSS('box-shadow', 'none')
+  await expect(page.locator('.is-dragging')).toHaveCount(1)
+  await page.evaluate(() => document.querySelector('ul.list')!.dispatchEvent(new DragEvent('dragend', { bubbles: true })))
+  await expect(placeholder).toHaveCount(0)
+  await expect(page.locator('.is-dragging')).toHaveCount(0)
+
   // Húzás: az első kártyát a második alá húzzuk.
   // (A beszúrási rést az egér függőleges helye adja: a másik kártya alsó felére ejtünk.)
   const box = (await cards.nth(1).boundingBox())!
