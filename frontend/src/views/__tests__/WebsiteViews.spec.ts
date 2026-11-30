@@ -70,6 +70,18 @@ describe('HomeView', () => {
     expect(wrapper.text()).toContain('/sites/proba-oldal/')
   })
 
+  it('a webhely kártyarácson áll, a kártya egyetlen kattintható link nyíl-jelzéssel', async () => {
+    vi.mocked(websitesApi.list).mockResolvedValue([website])
+    const wrapper = mountView(HomeView)
+    await flushPromises()
+
+    const card = wrapper.find('.card-grid .list__item')
+    expect(card.findAll('a')).toHaveLength(1)
+    expect(card.find('a.list__title').attributes('href')).toBe(`/websites/${website.id}`)
+    expect(card.find('.list__chevron').attributes('aria-hidden')).toBe('true')
+    expect(card.find('.list__meta').text()).toBe('/sites/proba-oldal/')
+  })
+
   it('hibánál hibaüzenetet mutat', async () => {
     vi.mocked(websitesApi.list).mockRejectedValue(new ApiError(500, 'Szerverhiba történt.'))
     const wrapper = mountView(HomeView)

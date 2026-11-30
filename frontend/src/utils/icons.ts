@@ -454,6 +454,11 @@ export const uiIcons: readonly IconDefinition[] = [
     ],
   },
   {
+    name: 'chevron-right',
+    label: 'Megnyitás',
+    elements: [['polyline', { points: '9 18 15 12 9 6' }]],
+  },
+  {
     name: 'arrow-up',
     label: 'Feljebb',
     elements: [

@@ -62,8 +62,23 @@ async function mountView() {
   return wrapper
 }
 
-const deleteButtons = (wrapper: Awaited<ReturnType<typeof mountView>>) =>
-  wrapper.findAll('button').filter((b) => b.text() === 'Törlés')
+type Mounted = Awaited<ReturnType<typeof mountView>>
+
+// A törlés a hárompontos menükben van: a webhelyé a fejlécben, az oldalé a sorában.
+async function chooseMenuItem(wrapper: Mounted, website: boolean, item: string): Promise<void> {
+  const triggers = wrapper
+    .findAll('[aria-haspopup="menu"]')
+    .filter((button) => (button.attributes('aria-label') === 'Webhely műveletei') === website)
+  await triggers[0]!.trigger('click')
+  await flushPromises()
+  await wrapper
+    .findAll('[role="menuitem"]')
+    .find((menuItem) => menuItem.text() === item)!
+    .trigger('click')
+}
+
+const removePageViaMenu = (wrapper: Mounted) => chooseMenuItem(wrapper, false, 'Törlés')
+const removeWebsiteViaMenu = (wrapper: Mounted) => chooseMenuItem(wrapper, true, 'Webhely törlése')
 
 describe('WebsiteView törlés', () => {
   beforeEach(() => {
@@ -81,7 +96,7 @@ describe('WebsiteView törlés', () => {
   it('az oldal törlése előbb rákérdez, és nem töröl, amíg nincs megerősítés', async () => {
     const wrapper = await mountView()
 
-    await deleteButtons(wrapper)[1]!.trigger('click')
+    await removePageViaMenu(wrapper)
 
     expect(useConfirm().pending.value?.title).toBe('Oldal törlése')
     expect(useConfirm().pending.value?.message).toContain('Kezdő')
@@ -91,7 +106,7 @@ describe('WebsiteView törlés', () => {
   it('megerősítés után törli az oldalt és újratölti a listát', async () => {
     const wrapper = await mountView()
 
-    await deleteButtons(wrapper)[1]!.trigger('click')
+    await removePageViaMenu(wrapper)
     useConfirm().answer(true)
     await flushPromises()
 
@@ -102,7 +117,7 @@ describe('WebsiteView törlés', () => {
   it('a mégsem nem töröl semmit', async () => {
     const wrapper = await mountView()
 
-    await deleteButtons(wrapper)[0]!.trigger('click')
+    await removeWebsiteViaMenu(wrapper)
     useConfirm().answer(false)
     await flushPromises()
 
@@ -113,12 +128,57 @@ describe('WebsiteView törlés', () => {
   it('a webhely törlése megerősítés után a kezdőlapra visz', async () => {
     const wrapper = await mountView()
 
-    await deleteButtons(wrapper)[0]!.trigger('click')
+    await removeWebsiteViaMenu(wrapper)
     expect(useConfirm().pending.value?.title).toBe('Webhely törlése')
     useConfirm().answer(true)
     await flushPromises()
 
     expect(websitesApi.remove).toHaveBeenCalledWith(1)
     expect(router.currentRoute.value.name).toBe('home')
+  })
+})
+
+describe('WebsiteView lista', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    const auth = useAuthStore()
+    auth.user = { id: 1, name: 'A', email: 'a@example.com' }
+    auth.initialized = true
+    vi.mocked(websitesApi.get).mockResolvedValue(website)
+    vi.mocked(pagesApi.list).mockReset().mockResolvedValue([page])
+  })
+
+  it('az oldal sora egyetlen kattintható link, a ritka műveletek a menüben vannak', async () => {
+    const wrapper = await mountView()
+    const row = wrapper.find('.list__item')
+
+    expect(row.findAll('a')).toHaveLength(1)
+    expect(row.find('a.list__title').text()).toBe(page.title)
+    expect(row.find('.list__meta').text()).toBe(`/${page.slug}`)
+    expect(row.find('[aria-haspopup="menu"]').attributes('aria-label')).toBe(
+      `${page.title} műveletei`,
+    )
+    expect(row.find('.btn').exists()).toBe(false)
+  })
+
+  it('az oldal menüje: szerkesztés és elkülönített, veszélyes törlés', async () => {
+    const wrapper = await mountView()
+    await wrapper.find('.list__item [aria-haspopup="menu"]').trigger('click')
+    await flushPromises()
+
+    const items = wrapper.findAll('[role="menuitem"]')
+    expect(items.map((item) => item.text())).toEqual(['Szerkesztés', 'Törlés'])
+    expect(items[1]!.classes()).toContain('menu__item--danger')
+  })
+
+  it('a webhely törlése a fejléc menüjében van, a Szerkesztés és az Új oldal látható marad', async () => {
+    const wrapper = await mountView()
+
+    expect(wrapper.text()).toContain('Szerkesztés')
+    expect(wrapper.text()).toContain('Új oldal')
+    expect(wrapper.findAll('button').some((button) => button.text() === 'Törlés')).toBe(false)
+    await wrapper.find('[aria-label="Webhely műveletei"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[role="menuitem"]').text()).toBe('Webhely törlése')
   })
 })

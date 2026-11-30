@@ -560,8 +560,8 @@ textarea {
 }
 
 .list__item {
+  position: relative;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
@@ -570,11 +570,88 @@ textarea {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-xs);
+  transition:
+    border-color var(--motion-fast) var(--ease),
+    box-shadow var(--motion-fast) var(--ease);
 }
 
+.list__item:hover {
+  border-color: var(--color-border-strong);
+  box-shadow: var(--shadow-sm);
+}
+
+.list__item:focus-within {
+  border-color: var(--color-primary);
+}
+
+.list__main {
+  min-width: 0;
+}
+
+/* A cím linkje az egész sorra kiterjed (egyetlen link, billentyűzettel és érintéssel is használható). */
 .list__title {
   font-weight: var(--weight-semibold);
   color: var(--color-text);
+  text-decoration: none;
+}
+
+.list__title::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+  border-radius: inherit;
+}
+
+.list__title:hover {
+  color: var(--color-primary);
+}
+
+.list__title:focus-visible {
+  outline: 0;
+}
+
+.list__item:has(.list__title:focus-visible) {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.list__meta {
+  overflow: hidden;
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.list__chevron {
+  flex: none;
+  width: var(--icon-md);
+  height: var(--icon-md);
+  color: var(--color-muted);
+  transition:
+    color var(--motion-fast) var(--ease),
+    transform var(--motion-fast) var(--ease);
+}
+
+.list__item:hover .list__chevron {
+  color: var(--color-primary);
+  transform: translateX(2px);
+}
+
+/* A menü a kiterjesztett link fölött áll, hogy kattintható maradjon. */
+.list__actions {
+  position: relative;
+  z-index: 1;
+  flex: none;
+}
+
+/* Kártyarács (webhelylista): széles képernyőn több oszlop. */
+.card-grid {
+  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+  gap: var(--space-3);
+}
+
+.card-grid .list__item {
+  padding: var(--space-4);
 }
 
 @media (max-width: 40rem) {
