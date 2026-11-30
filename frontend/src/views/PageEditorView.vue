@@ -611,16 +611,38 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnBeforeUnloa
   position: absolute;
 }
 
-.list-anim-leave-active.drop-placeholder {
-  display: none;
+.list-anim-leave-active/* Helykitöltő: finom beszúrási sáv akcentussávval; megjelenéskor kifakul (a tokenek reduced-motion alatt 0 ms). */
+.drop-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--color-primary);
+  background: var(--color-primary-soft);
+  border: 2px dashed var(--color-primary);
+  border-radius: var(--radius-lg);
+  box-shadow: inset 4px 0 0 var(--color-primary);
+  pointer-events: none;
+  animation: placeholder-in var(--motion-fast) var(--ease);
 }
 
-/* A húzott elem a helyén marad, halványan; a helykitöltő mutatja, hová kerül elengedéskor. */
+@keyframes placeholder-in {
+  from {
+    opacity: 0;
+    transform: scaleY(0.8);
+  }
+}
+
+/* A húzott elem a helyén marad, halványan és kicsit hátrébb; a helykitöltő mutatja, hová kerül elengedéskor. */
 .is-dragging {
-  opacity: 0.45;
-  outline: 2px dashed var(--color-muted);
+  opacity: 0.5;
+  outline: 2px dashed var(--color-border-strong);
   outline-offset: 2px;
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
+  transform: scale(0.985);
 }
 
 .drop-placeholder {
