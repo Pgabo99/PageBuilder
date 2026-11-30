@@ -132,3 +132,10 @@ Közös design tokenek CSS változókban; a vászon és a publikált kimenet azo
 - `SettingsGroup` (az `AppCollapse`-ra épül): összecsukható csoport fejléccel (`aria-expanded`/`aria-controls`); a hibás mezőt tartalmazó csoport magától kinyílik (`invalid`), zárt állapotban hibajelzés látszik. A mezők kétoszlopos rácson állnak, ahol a szélesség engedi (`auto-fit`, mobilon egy oszlop); a többsoros mező, az ikonválasztó és a listák teljes szélességűek.
 - Csoportok: címsor (Tartalom nyitva; Megjelenés, Ikon zárva), gomb (Tartalom; Megjelenés), kártyák (Elrendezés; a kártyalista mellett), idézet (Tartalom; Forrás), értesítődoboz (Tartalom; Ikon). Az egyszerű szerkesztők (szöveg, térköz, elválasztó, lábléc, statisztika, közösségi, becsukható részek) nem kapnak csoportot.
 - A csoportok nyitott állapota lokális (nem mentett tartalom). Tesztben a zárt csoportok mezői nincsenek a DOM-ban: `openGroups` (Vitest), `openGroup` (Playwright).
+
+### Listák és adatlapok
+
+- **Webhelylista**: kártyarács (`.card-grid`, `auto-fill` min. 18 rem), a kártya egyetlen link nyíl-jelzéssel; széles képernyőn több oszlop, mobilon egy.
+- **Sorok** (`.list__item`): a cím linkje a teljes sorra kiterjed (`::after`), így a sor egyetlen link (egérrel, érintéssel és billentyűzettel is használható; fókuszkor a sor kapja a gyűrűt). Hover: erősebb keret, finom árnyék; a cím akcentusszínű.
+- **Műveletek**: a gyakori művelet a sor megnyitása; a ritkák az `ActionMenu`-ben vannak (`.list__actions`, a menü a kiterjesztett link fölött; a nyitott menüt tartalmazó sor magasabb rétegre kerül). Oldal: Szerkesztés, majd elkülönítve a veszélyes stílusú Törlés. Webhely: a fejlécben a Szerkesztés gomb és a menü („Webhely törlése”). A törlés megerősítése változatlan.
+- A hierarchia: egy kitöltött elsődleges gomb (Publikálás), az „Új oldal” és a „Szerkesztés” másodlagos.

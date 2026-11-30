@@ -644,6 +644,11 @@ textarea {
   flex: none;
 }
 
+/* A nyitott menüt tartalmazó sor a többi sor fölé kerül, így a következő sor gombja nem takarja a panelt. */
+.list__actions:has([aria-expanded='true']) {
+  z-index: 5;
+}
+
 /* Kártyarács (webhelylista): széles képernyőn több oszlop. */
 .card-grid {
   grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
