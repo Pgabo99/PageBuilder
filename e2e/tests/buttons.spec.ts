@@ -1,6 +1,6 @@
 import { expect, test, type Locator } from '@playwright/test'
 
-import { addComponent, chooseOption, createPage, createWebsite, savePage, signUp, uniqueId } from './helpers'
+import { addComponent, chooseOption, createPage, createWebsite, openGroup, savePage, signUp, uniqueId } from './helpers'
 
 const style = (locator: Locator) =>
   locator.evaluate((el) => {
@@ -27,6 +27,7 @@ test('gombok: stílus, méret, igazítás és lekerekítés; az előnézet egyez
 
   await addComponent(page, 'Gomb')
   await page.locator('.component--active').getByLabel('Felirat').fill(`Stílusos ${id}`)
+  await openGroup(page, 'Megjelenés')
   await chooseOption(page.getByRole('combobox', { name: 'Stílus' }), 'outline')
   await chooseOption(page.getByRole('combobox', { name: 'Méret', exact: true }), 'large')
   await chooseOption(page.getByRole('combobox', { name: 'Igazítás' }), 'center')

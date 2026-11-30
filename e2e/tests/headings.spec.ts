@@ -1,6 +1,6 @@
 import { expect, test, type Locator } from '@playwright/test'
 
-import { addComponent, chooseOption, createPage, createWebsite, savePage, signUp, uniqueId } from './helpers'
+import { addComponent, chooseOption, createPage, createWebsite, openGroup, savePage, signUp, uniqueId } from './helpers'
 
 const style = (locator: Locator) =>
   locator.evaluate((el) => {
@@ -23,6 +23,7 @@ test('címsorok: a szint, a méret és az igazítás független, és az előnéz
   await addComponent(page, 'Címsor')
   await page.locator('.component--active').getByLabel('Szöveg', { exact: true }).fill(`Hatos ${id}`)
   await chooseOption(page.getByRole('combobox', { name: 'Szint', exact: true }), '6')
+  await openGroup(page, 'Megjelenés')
   await chooseOption(page.getByRole('combobox', { name: 'Megjelenési méret' }), 'xlarge')
   await chooseOption(page.getByRole('combobox', { name: 'Igazítás' }), 'center')
 

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import { addComponent, createPage, createWebsite, savePage, signUp, uniqueId } from './helpers'
+import { addComponent, createPage, createWebsite, openGroup, savePage, signUp, uniqueId } from './helpers'
 
 test('idézet: szöveg, szerző és linkelt forrás; az előnézet és a publikált oldal egyezik', async ({
   page,
@@ -16,6 +16,7 @@ test('idézet: szöveg, szerző és linkelt forrás; az előnézet és a publik�
   await addComponent(page, 'Idézet')
   await page.getByLabel('Idézet', { exact: true }).fill(`Szöveg ${id}`)
   await page.getByLabel('Szerző (opcionális)').fill(`Szerző ${id}`)
+  await openGroup(page, 'Forrás')
   await page.getByLabel('Forrás (opcionális)').fill(`Forrás ${id}`)
   await page.getByLabel(/^Forrás linkje/).fill('https://example.com/forras')
 

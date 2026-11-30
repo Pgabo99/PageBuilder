@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import { addComponent, createPage, createWebsite, savePage, signUp, uniqueId } from './helpers'
+import { addComponent, createPage, createWebsite, openGroup, savePage, signUp, uniqueId } from './helpers'
 
 test('publikálás: a publikált oldal tényleges tartalma elérhető, az állapot megmarad', async ({
   page,
@@ -15,6 +15,7 @@ test('publikálás: a publikált oldal tényleges tartalma elérhető, az állap
   await createPage(page, `Oldal ${id}`, `oldal-${id}`)
   await addComponent(page, 'Címsor')
   await page.getByLabel('Szöveg', { exact: true }).fill(heading)
+  await openGroup(page, 'Ikon')
   await page.getByRole('radio', { name: 'Csillag' }).check()
   await savePage(page)
 

@@ -1,6 +1,6 @@
 import { expect, test, type Locator } from '@playwright/test'
 
-import { addComponent, chooseOption, createPage, createWebsite, savePage, signUp, uniqueId } from './helpers'
+import { addComponent, chooseOption, createPage, createWebsite, openGroup, savePage, signUp, uniqueId } from './helpers'
 
 // Az előnézet és a publikált oldal eltérő szélességű, ezért az oszlopszámot külön ellenőrizzük;
 // a kártya saját megjelenése (keret, árnyék, lekerekítés, igazítás, ikonméret) azonos kell legyen.
@@ -41,7 +41,7 @@ test('kártyák elrendezése: a beállítások az előnézetben és a publikált
     .getByLabel('Cím', { exact: true })
     .fill(`Második ${id}`)
 
-  await page.getByText('Elrendezés', { exact: true }).click()
+  await openGroup(page, 'Elrendezés')
   await chooseOption(page.getByRole('combobox', { name: 'Oszlopok (legfeljebb)' }), '2')
   await chooseOption(page.getByRole('combobox', { name: 'Ikon helye' }), 'left')
   await chooseOption(page.getByRole('combobox', { name: 'Ikon mérete' }), 'large')

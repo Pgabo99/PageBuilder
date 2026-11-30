@@ -12,6 +12,7 @@ import FormField from '@/components/FormField.vue'
 import IconButton from '@/components/IconButton.vue'
 import IconPicker from '@/components/IconPicker.vue'
 import OptionFields from '@/components/OptionFields.vue'
+import SettingsGroup from '@/components/SettingsGroup.vue'
 import SelectField from '@/components/SelectField.vue'
 import SocialEditor from '@/components/SocialEditor.vue'
 import StatsEditor from '@/components/StatsEditor.vue'
@@ -35,7 +36,7 @@ import {
 } from '@/utils/components'
 
 // Egy komponens szerkesztője: a mezők típusonként változnak, a hibák mezőnként jelennek meg.
-defineProps<{
+const props = defineProps<{
   errors: Record<string, string[]>
   first: boolean
   last: boolean
@@ -44,6 +45,9 @@ defineProps<{
 }>()
 
 const model = defineModel<PageComponent>({ required: true })
+
+// Van-e hiba a megadott mezők valamelyikén (a hibás mezőt tartalmazó csoport kinyílik).
+const hasError = (...keys: string[]) => keys.some((key) => (props.errors[key]?.length ?? 0) > 0)
 
 defineEmits<{
   remove: []
@@ -124,15 +128,24 @@ const typeIcon = computed(
     <AppCollapse :id="`${uid}-fields`" :open="active">
       <div class="component__fields">
         <template v-if="model.type === 'heading'">
-          <FormField v-model="model.text" label="Szöveg" :required="false" :error="errors.text" />
-          <SelectField
-            v-model="model.level"
-            label="Szint"
-            :options="HEADING_LEVEL_OPTIONS"
-            :error="errors.level"
-          />
-          <OptionFields v-model="model" :spec="HEADING_OPTIONS" :errors="errors" />
-          <IconPicker v-model="model.icon" :error="errors.icon" />
+          <SettingsGroup title="Tartalom" open>
+            <FormField v-model="model.text" label="Szöveg" :required="false" :error="errors.text" />
+            <SelectField
+              v-model="model.level"
+              label="Szint"
+              :options="HEADING_LEVEL_OPTIONS"
+              :error="errors.level"
+            />
+          </SettingsGroup>
+          <SettingsGroup
+            title="Megjelenés"
+            :invalid="hasError(...HEADING_OPTIONS.map((option) => option.key))"
+          >
+            <OptionFields v-model="model" :spec="HEADING_OPTIONS" :errors="errors" />
+          </SettingsGroup>
+          <SettingsGroup title="Ikon" :invalid="hasError('icon')">
+            <IconPicker v-model="model.icon" :error="errors.icon" />
+          </SettingsGroup>
         </template>
 
         <template v-else-if="model.type === 'text'">
@@ -155,32 +168,41 @@ const typeIcon = computed(
         </template>
 
         <template v-else-if="model.type === 'button'">
-          <FormField
-            v-model="model.label"
-            label="Felirat"
-            :required="false"
-            :error="errors.label"
-          />
-          <FormField
-            v-model="model.url"
-            :label="`Cél ${URL_FIELD_HINT}`"
-            :required="false"
-            :list="targets?.length ? `${uid}-targets` : undefined"
-            :error="errors.url"
-          />
-          <datalist v-if="targets?.length" :id="`${uid}-targets`">
-            <option v-for="target in targets" :key="target.url" :value="target.url">
-              {{ target.label }}
-            </option>
-          </datalist>
-          <OptionFields v-model="model" :spec="BUTTON_OPTIONS" :errors="errors" />
+          <SettingsGroup title="Tartalom" open>
+            <FormField
+              v-model="model.label"
+              label="Felirat"
+              :required="false"
+              :error="errors.label"
+            />
+            <FormField
+              v-model="model.url"
+              :label="`Cél ${URL_FIELD_HINT}`"
+              :required="false"
+              :list="targets?.length ? `${uid}-targets` : undefined"
+              :error="errors.url"
+            />
+            <datalist v-if="targets?.length" :id="`${uid}-targets`">
+              <option v-for="target in targets" :key="target.url" :value="target.url">
+                {{ target.label }}
+              </option>
+            </datalist>
+          </SettingsGroup>
+          <SettingsGroup
+            title="Megjelenés"
+            :invalid="hasError(...BUTTON_OPTIONS.map((option) => option.key))"
+          >
+            <OptionFields v-model="model" :spec="BUTTON_OPTIONS" :errors="errors" />
+          </SettingsGroup>
         </template>
 
         <template v-else-if="model.type === 'cards'">
-          <details class="component__options">
-            <summary>Elrendezés</summary>
+          <SettingsGroup
+            title="Elrendezés"
+            :invalid="hasError(...CARDS_OPTIONS.map((option) => option.key))"
+          >
             <OptionFields v-model="model" :spec="CARDS_OPTIONS" :errors="errors" />
-          </details>
+          </SettingsGroup>
           <CardsEditor v-model="model.cards" :errors="errors" :targets="targets" />
         </template>
 
@@ -201,62 +223,70 @@ const typeIcon = computed(
         />
 
         <template v-else-if="model.type === 'quote'">
-          <FormField
-            v-model="model.text"
-            label="Idézet"
-            multiline
-            :rows="3"
-            :required="false"
-            :error="errors.text"
-          />
-          <FormField
-            v-model="model.author"
-            label="Szerző (opcionális)"
-            :required="false"
-            :error="errors.author"
-          />
-          <FormField
-            v-model="model.source"
-            label="Forrás (opcionális)"
-            :required="false"
-            :error="errors.source"
-          />
-          <FormField
-            v-model="model.source_url"
-            :label="`Forrás linkje (opcionális) ${URL_FIELD_HINT}`"
-            :required="false"
-            :list="targets?.length ? `${uid}-targets` : undefined"
-            :error="errors.source_url"
-          />
-          <datalist v-if="targets?.length" :id="`${uid}-targets`">
-            <option v-for="target in targets" :key="target.url" :value="target.url">
-              {{ target.label }}
-            </option>
-          </datalist>
+          <SettingsGroup title="Tartalom" open>
+            <FormField
+              v-model="model.text"
+              label="Idézet"
+              multiline
+              :rows="3"
+              :required="false"
+              :error="errors.text"
+            />
+            <FormField
+              v-model="model.author"
+              label="Szerző (opcionális)"
+              :required="false"
+              :error="errors.author"
+            />
+          </SettingsGroup>
+          <SettingsGroup title="Forrás" :invalid="hasError('source', 'source_url')">
+            <FormField
+              v-model="model.source"
+              label="Forrás (opcionális)"
+              :required="false"
+              :error="errors.source"
+            />
+            <FormField
+              v-model="model.source_url"
+              :label="`Forrás linkje (opcionális) ${URL_FIELD_HINT}`"
+              :required="false"
+              :list="targets?.length ? `${uid}-targets` : undefined"
+              :error="errors.source_url"
+            />
+            <datalist v-if="targets?.length" :id="`${uid}-targets`">
+              <option v-for="target in targets" :key="target.url" :value="target.url">
+                {{ target.label }}
+              </option>
+            </datalist>
+          </SettingsGroup>
         </template>
 
         <template v-else-if="model.type === 'alert'">
-          <SelectField
-            v-model="model.variant"
-            label="Típus"
-            :options="ALERT_VARIANTS"
-            :error="errors.variant"
-          />
-          <FormField
-            v-model="model.title"
-            label="Cím (opcionális)"
-            :required="false"
-            :error="errors.title"
-          />
-          <FormField
-            v-model="model.text"
-            label="Szöveg"
-            multiline
-            :rows="3"
-            :required="false"
-            :error="errors.text"
-          />
-          <IconPicker v-model="model.icon" :error="errors.icon" />
+          <SettingsGroup title="Tartalom" open>
+            <SelectField
+              v-model="model.variant"
+              label="Típus"
+              :options="ALERT_VARIANTS"
+              :error="errors.variant"
+            />
+            <FormField
+              v-model="model.title"
+              label="Cím (opcionális)"
+              :required="false"
+              :error="errors.title"
+            />
+            <FormField
+              v-model="model.text"
+              label="Szöveg"
+              multiline
+              :rows="3"
+              :required="false"
+              :error="errors.text"
+            />
+          </SettingsGroup>
+          <SettingsGroup title="Ikon" :invalid="hasError('icon')">
+            <IconPicker v-model="model.icon" :error="errors.icon" />
+          </SettingsGroup>
         </template>
 
         <FormField

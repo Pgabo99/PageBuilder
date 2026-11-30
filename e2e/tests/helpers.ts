@@ -69,3 +69,11 @@ export async function openPageSettings(page: Page): Promise<void> {
   const toggle = page.getByRole('button', { name: /Oldal beállításai/ })
   if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click()
 }
+
+/** Kinyitja az aktív komponens egy beállítási csoportját (pl. „Megjelenés”), ha zárva van. */
+export async function openGroup(page: Page, name: string): Promise<void> {
+  const toggle = page
+    .locator('.component--active .settings-group__toggle')
+    .filter({ hasText: new RegExp(`^${name}`) })
+  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click()
+}
