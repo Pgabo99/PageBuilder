@@ -73,7 +73,7 @@ const removePage = async (id: number, title: string) => {
       :loading="website.loading.value"
       :error="website.error.value"
       :empty="website.data.value === null"
-      empty-text="A webhely nem található."
+      empty-title="A webhely nem található."
       @retry="website.reload"
     >
       <div class="page-head">
@@ -118,9 +118,18 @@ const removePage = async (id: number, title: string) => {
         :loading="pages.loading.value"
         :error="pages.error.value"
         :empty="(pages.data.value ?? []).length === 0"
-        empty-text="Ennek a webhelynek még nincs oldala."
+        skeleton="list"
+        empty-icon="layout"
+        empty-icon-kind="type"
+        empty-title="Még nincs oldal"
+        empty-text="Hozd létre a webhely első oldalát."
         @retry="pages.reload"
       >
+        <template #empty-action>
+          <RouterLink class="btn" :to="{ name: 'page-new', params: { websiteId } }"
+            >Első oldal létrehozása</RouterLink
+          >
+        </template>
         <ul class="list">
           <li v-for="page in pages.data.value" :key="page.id" class="list__item">
             <div class="list__main">

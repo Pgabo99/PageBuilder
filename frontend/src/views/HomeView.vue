@@ -21,9 +21,15 @@ const websites = computed(() => data.value ?? [])
       :loading="loading"
       :error="error"
       :empty="websites.length === 0"
-      empty-text="Még nincs webhelyed. Hozd létre az elsőt!"
+      skeleton="cards"
+      empty-icon="globe"
+      empty-title="Még nincs webhelyed"
+      empty-text="Hozd létre az elsőt, és kezdj el oldalakat építeni."
       @retry="reload"
     >
+      <template #empty-action>
+        <RouterLink class="btn" :to="{ name: 'website-new' }">Első webhely létrehozása</RouterLink>
+      </template>
       <ul class="list card-grid">
         <li v-for="website in websites" :key="website.id" class="list__item">
           <div class="list__main">

@@ -21,3 +21,5 @@ Az U9 „előtte” állapota az `u2-after/website-*` és `u1-after/dashboard-*`
 Az U7 „előtte” állapota: unicode fogantyú (⠿), halvány elem és szaggatott helykitöltő (lásd `u4-after/`); az új fogantyút és húzás-visszajelzést az `u7-after/` kivágásai mutatják (a húzott állapot a böngészőben szimulált `dragstart`/`dragover` eseményekkel készült).
 
 U12 (publikálási panel): `u12-after/` – nyugalmi, publikált és részletek nyitva (világos/sötét).
+
+U11 (üres állapotok, skeleton): `u11-after/` – üres webhelylista, oldallista és szerkesztő-oldal, skeleton (a késleltetett betöltés szimulált lassú hálózattal készült).
