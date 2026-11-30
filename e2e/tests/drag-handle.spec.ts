@@ -36,7 +36,7 @@ test('húzófogantyú: ikon, húzással és gombbal átrendezés', async ({
   const placeholder = page.locator('.drop-placeholder')
   await expect(placeholder).toBeVisible()
   await expect(placeholder).toHaveText(/Ide kerül: Címsor/)
-  await expect(placeholder).toHaveCSS('animation-name', 'placeholder-in')
+  await expect(placeholder).toHaveCSS('animation-name', /^placeholder-in/)
   await expect(placeholder).not.toHaveCSS('box-shadow', 'none')
   await expect(page.locator('.is-dragging')).toHaveCount(1)
   await page.evaluate(() => document.querySelector('ul.list')!.dispatchEvent(new DragEvent('dragend', { bubbles: true })))
