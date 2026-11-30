@@ -4,7 +4,7 @@ import { defineComponent, h } from 'vue'
 import { RouterView } from 'vue-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { chooseOption, openSelect, selectedValue } from '@/__tests__/selectHelpers'
+import { chooseOption, openGroups, openSelect, selectedValue } from '@/__tests__/selectHelpers'
 import { ValidationError } from '@/api/client'
 import { pagesApi } from '@/api/pages'
 import { websitesApi } from '@/api/websites'
@@ -455,6 +455,7 @@ describe('PageEditorView', () => {
     const wrapper = await mountEditor()
     vi.mocked(pagesApi.update).mockImplementation(async (_id, payload) => ({ ...page, ...payload }))
     await wrapper.findAll('.component__toggle')[0]!.trigger('click')
+    await openGroups(wrapper)
 
     await openSelect(wrapper, 'Szint')
     expect(
@@ -495,6 +496,7 @@ describe('PageEditorView', () => {
     )
     const wrapper = await mountEditor()
     await wrapper.find('.component__toggle').trigger('click')
+    await openGroups(wrapper)
     expect(wrapper.find('.preview h1').classes()).toContain('preview__heading--large')
 
     await chooseOption(wrapper, 'Megjelenési méret', '')
@@ -506,6 +508,7 @@ describe('PageEditorView', () => {
     const wrapper = await mountEditor()
     vi.mocked(pagesApi.update).mockImplementation(async (_id, payload) => ({ ...page, ...payload }))
     await wrapper.findAll('.component__toggle')[2]!.trigger('click')
+    await openGroups(wrapper)
 
     await chooseOption(wrapper, 'Stílus', 'outline')
     await chooseOption(wrapper, 'Méret', 'large')
@@ -542,6 +545,7 @@ describe('PageEditorView', () => {
     )
     const wrapper = await mountEditor()
     await wrapper.find('.component__toggle').trigger('click')
+    await openGroups(wrapper)
     expect(wrapper.find('.preview .preview__button').classes()).toContain('preview__button--soft')
 
     await chooseOption(wrapper, 'Stílus', '')
@@ -561,6 +565,7 @@ describe('PageEditorView', () => {
     vi.mocked(pagesApi.update).mockImplementation(async (_id, payload) => ({ ...page, ...payload }))
     const wrapper = await mountEditor()
     await wrapper.find('.component__toggle').trigger('click')
+    await openGroups(wrapper)
 
     expect(selectedValue(wrapper, 'Ikon helye')).toBe('')
     await chooseOption(wrapper, 'Oszlopok (legfeljebb)', '3')
@@ -594,6 +599,7 @@ describe('PageEditorView', () => {
     )
     const wrapper = await mountEditor()
     await wrapper.find('.component__toggle').trigger('click')
+    await openGroups(wrapper)
     expect(wrapper.find('.preview__cards').classes()).toContain('preview__cards--gap-large')
 
     await chooseOption(wrapper, 'Kártyák közti térköz', '')
@@ -757,6 +763,7 @@ describe('PageEditorView', () => {
         .find('input, textarea')
 
     await addByLabel(wrapper, 'Idézet')
+    await openGroups(wrapper)
     expect(wrapper.findAll('.component')).toHaveLength(before + 1)
 
     await field('Idézet').setValue('Az élet szép')
@@ -785,6 +792,7 @@ describe('PageEditorView', () => {
     const before = wrapper.findAll('.component').length
 
     await addByLabel(wrapper, 'Értesítődoboz')
+    await openGroups(wrapper)
     expect(wrapper.findAll('.component')).toHaveLength(before + 1)
     expect(wrapper.find('.preview__alert').classes()).toContain('preview__alert--info')
 
@@ -895,6 +903,7 @@ describe('PageEditorView', () => {
     const wrapper = await mountEditor()
     vi.mocked(pagesApi.update).mockImplementation(async (_id, payload) => ({ ...page, ...payload }))
     await wrapper.findAll('.component__toggle')[0]!.trigger('click')
+    await openGroups(wrapper)
     expect(wrapper.find('.preview h1 svg').exists()).toBe(false)
 
     await wrapper.find('input[aria-label="Csillag"]').setValue(true)
@@ -921,6 +930,7 @@ describe('PageEditorView', () => {
     expect(wrapper.find('.preview h1 svg').exists()).toBe(true)
 
     await wrapper.find('.component__toggle').trigger('click')
+    await openGroups(wrapper)
     await wrapper.find('input[value=""]').setValue(true)
 
     expect(wrapper.find('.preview h1 svg').exists()).toBe(false)
@@ -932,6 +942,7 @@ describe('PageEditorView', () => {
       new ValidationError('Hibás', { 'content.0.icon': ['Ismeretlen ikon.'] }),
     )
     await wrapper.findAll('.component__toggle')[0]!.trigger('click')
+    await openGroups(wrapper)
     await wrapper.find('input[aria-label="Szív"]').setValue(true)
     await wrapper.find('button.btn:not(.btn--secondary)').trigger('click')
     await flushPromises()
@@ -1406,6 +1417,36 @@ describe('PageEditorView', () => {
 
       expect(wrapper.find('.preview-canvas .preview').exists()).toBe(true)
       expect(wrapper.find('.editor-bar .btn').text()).toBe('Mentés')
+    })
+  })
+
+  describe('beállítási csoportok', () => {
+    it('a gyakori csoport nyitva, a ritkább zárva indul; a hibás mezőt tartalmazó csoport magától kinyílik', async () => {
+      vi.mocked(pagesApi.update).mockRejectedValue(
+        new ValidationError('Hibás', { 'content.0.size': ['Érvénytelen méret.'] }),
+      )
+      const wrapper = await mountEditor()
+      await wrapper.findAll('.component__toggle')[0]!.trigger('click')
+      await flushPromises()
+
+      const groups = () => wrapper.findAll('.component')[0]!.findAll('.settings-group__toggle')
+      expect(groups().map((g) => [g.text(), g.attributes('aria-expanded')])).toEqual([
+        ['Tartalom', 'true'],
+        ['Megjelenés', 'false'],
+        ['Ikon', 'false'],
+      ])
+
+      await addByLabel(wrapper, 'Szöveg')
+      await wrapper.find('button.btn:not(.btn--secondary)').trigger('click')
+      await flushPromises()
+
+      const open = wrapper.findAll('.settings-group__toggle[aria-expanded="true"]')
+      expect(open.map((g) => g.text())).toContain('Megjelenés')
+      expect(
+        groups()
+          .find((g) => g.text().startsWith('Ikon'))!
+          .attributes('aria-expanded'),
+      ).toBe('false')
     })
   })
 })

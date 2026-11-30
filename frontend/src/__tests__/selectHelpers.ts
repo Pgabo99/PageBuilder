@@ -33,3 +33,11 @@ export async function chooseOption(
   await field.find(`[role="option"][data-value="${String(value)}"]`).trigger('click')
   await flushPromises()
 }
+
+/** Kinyitja az összes zárt beállítási csoportot (`SettingsGroup`), hogy a bennük lévő mezők elérhetők legyenek. */
+export async function openGroups(wrapper: VueWrapper): Promise<void> {
+  for (const toggle of wrapper.findAll('.settings-group__toggle[aria-expanded="false"]')) {
+    await toggle.trigger('click')
+  }
+  await flushPromises()
+}

@@ -31,3 +31,4 @@ A beadandó után, igény szerint. A részletes, bővített terv a `docs/` több
 - Heti automatikus restore-teszt, DR-gyakorlat, runbookok, Velero, point-in-time restore
 - Redis cache elkülönítése (külön adatbázis vagy példány)
 - A fejlesztői környezet válaszideje (0,4–4,5 s, Windowsos bind mount)
+- Beállítási csoportok nyitott állapotának megőrzése a komponens összecsukása után (jelenleg újranyitáskor a csoportok alapállapotba állnak); a kártyák, lábléc, statisztika, közösségi és becsukható részek listaszerkesztői nem kapnak csoportot.
