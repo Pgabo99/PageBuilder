@@ -126,3 +126,9 @@ Közös design tokenek CSS változókban; a vászon és a publikált kimenet azo
 - **Kétpaneles elrendezés** (≥ 64 rem): tartalom és előnézet egymás mellett (`1fr` / `1.1fr`), az előnézet tapad és saját görgetésű; az előnézet külön **vászon** felületen áll (`--color-canvas`).
 - **Keskeny képernyő**: a „Szerkesztés / Előnézet” nézetváltó dönt, melyik panel látszik (`data-view`); az előnézetben egy elemre kattintva visszavált a szerkesztőre. A nézet- és összecsukási állapot lokális, nem mentett tartalom.
 - `--header-height` token az app fejléc és az eszköztár tapadási pozíciójához.
+
+### Beállítási csoportok
+
+- `SettingsGroup` (az `AppCollapse`-ra épül): összecsukható csoport fejléccel (`aria-expanded`/`aria-controls`); a hibás mezőt tartalmazó csoport magától kinyílik (`invalid`), zárt állapotban hibajelzés látszik. A mezők kétoszlopos rácson állnak, ahol a szélesség engedi (`auto-fit`, mobilon egy oszlop); a többsoros mező, az ikonválasztó és a listák teljes szélességűek.
+- Csoportok: címsor (Tartalom nyitva; Megjelenés, Ikon zárva), gomb (Tartalom; Megjelenés), kártyák (Elrendezés; a kártyalista mellett), idézet (Tartalom; Forrás), értesítődoboz (Tartalom; Ikon). Az egyszerű szerkesztők (szöveg, térköz, elválasztó, lábléc, statisztika, közösségi, becsukható részek) nem kapnak csoportot.
+- A csoportok nyitott állapota lokális (nem mentett tartalom). Tesztben a zárt csoportok mezői nincsenek a DOM-ban: `openGroups` (Vitest), `openGroup` (Playwright).
