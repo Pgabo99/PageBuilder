@@ -37,6 +37,7 @@ test('szerkesztő: tapadó eszköztár, mentési állapot és összecsukható ol
   // Hosszú tartalomnál az eszköztár görgetéskor is látszik.
   for (let i = 0; i < 8; i++) await addComponent(page, 'Szöveg')
   await page.mouse.wheel(0, 1500)
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(300)
   await expect(page.getByRole('button', { name: 'Mentés', exact: true })).toBeInViewport()
 })
 
@@ -60,7 +61,7 @@ test('szerkesztő: keskeny képernyőn nézetváltó, az előnézet külön néz
   await expect(page.getByRole('button', { name: '+ Elem hozzáadása' })).toBeHidden()
 
   // Az előnézetben egy elemre kattintva visszavált a szerkesztőre, és a komponens aktív.
-  await page.locator('.preview h2, .preview h1').first().click()
+  await page.locator('.preview [data-component-id]').first().click()
   await expect(edit).toHaveAttribute('aria-pressed', 'true')
   await expect(page.locator('.component--active')).toBeVisible()
 })

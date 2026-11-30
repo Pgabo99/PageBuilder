@@ -104,7 +104,8 @@ async function save(): Promise<void> {
     if (e instanceof ValidationError) {
       errors.value = e.errors
       message.value = 'Javítsd a jelölt mezőket, majd mentsd újra.'
-      // A hibás oldalbeállítás ne maradjon összecsukva.
+      // A hibák a szerkesztő nézetben látszanak (keskeny képernyőn az előnézet elrejti), és a hibás oldalbeállítás ne maradjon összecsukva.
+      view.value = 'edit'
       if (e.errors.title || e.errors.slug) settingsOpen.value = true
       // A hibás mező ne maradjon összecsukva: az első hibás komponens nyílik ki.
       const firstInvalid = Object.keys(e.errors)
@@ -513,6 +514,13 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnBeforeUnloa
     color var(--motion-fast) var(--ease);
 }
 
+/* Érintőképernyőn nagyobb célterület. */
+@media (pointer: coarse) {
+  .view-toggle__btn {
+    min-height: 2.75rem;
+  }
+}
+
 .view-toggle__btn[aria-pressed='true'] {
   color: var(--color-text);
   background: var(--color-surface);
@@ -575,6 +583,11 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnBeforeUnloa
 .component-list {
   position: relative;
   grid-template-columns: minmax(0, 1fr);
+}
+
+/* A tapadó fejléc és eszköztár ne takarja el a kijelölt komponens tetejét. */
+.component-list > li {
+  scroll-margin-top: calc(var(--header-height) + var(--editor-bar-height) + var(--space-4));
 }
 
 .list-anim-enter-active,
@@ -675,8 +688,8 @@ h2 {
 
   .preview-pane {
     position: sticky;
-    top: calc(var(--header-height) + 4.5rem);
-    max-height: calc(100vh - var(--header-height) - 5.5rem);
+    top: calc(var(--header-height) + var(--editor-bar-height));
+    max-height: calc(100vh - var(--header-height) - var(--editor-bar-height) - var(--space-4));
     overflow-y: auto;
   }
 }

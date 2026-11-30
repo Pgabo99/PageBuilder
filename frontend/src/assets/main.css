@@ -69,6 +69,8 @@
   --weight-bold: 700;
 
   --header-height: 3.5rem;
+  /* A szerkesztő tapadó eszköztárának becsült magassága (az előnézet és a görgetési margó ehhez igazodik) */
+  --editor-bar-height: 4.5rem;
 
   /* Egységes vezérlőmagasság: mező, legördülő, színminta, ikonválasztó */
   --control-height: 2.375rem;
@@ -644,10 +646,6 @@ a.btn--ghost {
 
 .status {
   font-size: var(--text-sm);
-}
-
-.status--dirty {
-  color: var(--color-warning);
 }
 
 .sr-only {

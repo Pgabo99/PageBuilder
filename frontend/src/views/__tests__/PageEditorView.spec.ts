@@ -1366,6 +1366,21 @@ describe('PageEditorView', () => {
       expect(wrapper.find('.page-settings__form').text()).toContain('A webcím már foglalt.')
     })
 
+    it('validációs hiba az előnézet nézetben a szerkesztő nézetre vált, hogy a hiba látszódjon', async () => {
+      vi.mocked(pagesApi.update).mockRejectedValue(
+        new ValidationError('Hibás', { 'content.0.text': ['Üres.'] }),
+      )
+      const wrapper = await mountEditor()
+      await addByLabel(wrapper, 'Szöveg')
+      await wrapper.findAll('.view-toggle__btn')[1]!.trigger('click')
+      expect(wrapper.find('.editor-grid').attributes('data-view')).toBe('preview')
+
+      await wrapper.find('button.btn:not(.btn--secondary)').trigger('click')
+      await flushPromises()
+
+      expect(wrapper.find('.editor-grid').attributes('data-view')).toBe('edit')
+    })
+
     it('a nézetváltó alapból a szerkesztőt mutatja; az előnézetből kijelölve visszavált', async () => {
       const wrapper = await mountEditor()
       const buttons = wrapper.findAll('.view-toggle__btn')
