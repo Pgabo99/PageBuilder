@@ -149,4 +149,54 @@ describe('PublishPanel', () => {
 
     expect(websitesApi.get).not.toHaveBeenCalled()
   })
+
+  describe('állapotjelző és részletek', () => {
+    const badgeText = (wrapper: ReturnType<typeof mount>) => wrapper.find('.publish__title').text()
+
+    it.each([
+      [null, 'Nincs publikálva'],
+      ['queued', 'Sorban áll'],
+      ['running', 'Folyamatban'],
+      ['succeeded', 'Publikálva'],
+      ['failed', 'Hibás'],
+    ] as const)('a(z) %s állapotot címkével is jelzi', (status, label) => {
+      vi.mocked(websitesApi.get).mockResolvedValue({ ...base, publish_status: status })
+      const wrapper = mount(PublishPanel, {
+        props: { website: { ...base, publish_status: status } },
+      })
+
+      expect(badgeText(wrapper)).toContain(label)
+      expect(wrapper.find('[role="status"]').exists()).toBe(true)
+    })
+
+    it('publikálatlan webhelynél nincs részletek-kapcsoló', () => {
+      const wrapper = mount(PublishPanel, { props: { website: base } })
+
+      expect(wrapper.find('.publish__toggle').exists()).toBe(false)
+    })
+
+    it('a részletek alapból zártak, a kapcsolóval nyithatók, és mutatják az időpontot, címet, hibát', async () => {
+      const wrapper = mount(PublishPanel, {
+        props: {
+          website: {
+            ...base,
+            publish_status: 'failed',
+            published_at: '2026-01-02T10:00:00Z',
+            published_url: '/sites/proba/',
+            publish_error: 'Elromlott.',
+          },
+        },
+      })
+      const toggle = wrapper.find('.publish__toggle')
+
+      expect(toggle.attributes('aria-expanded')).toBe('false')
+      await toggle.trigger('click')
+
+      expect(toggle.attributes('aria-expanded')).toBe('true')
+      const details = wrapper.find('.publish__details').text()
+      expect(details).toContain('Időpont')
+      expect(details).toContain('/sites/proba/')
+      expect(details).toContain('Elromlott.')
+    })
+  })
 })

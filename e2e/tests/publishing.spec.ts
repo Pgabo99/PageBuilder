@@ -34,4 +34,11 @@ test('publikálás: a publikált oldal tényleges tartalma elérhető, az állap
   await page.goto(websiteUrl)
   await expect(page.getByRole('status').filter({ hasText: 'Publikálva:' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Megnyitás az új lapon' })).toBeVisible()
+
+  // A részletek alapból zártak, a kapcsolóval nyílnak, és mutatják a publikált címet.
+  const toggle = page.getByRole('button', { name: 'Legutóbbi publikálás részletei' })
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+  await expect(page.locator('.publish__details')).toContainText(`/sites/${slug}/`)
 })
