@@ -17,3 +17,5 @@ Az U6 „előtte” állapota az `u4-after/` képeivel azonos nézetek; az új e
 Az U5 „előtte” állapota: egyetlen hosszú mezőoszlop (lásd `u4-after/editor-light.jpg`, a címsor szerkesztője ~700 px); az új csoportosítást az `u5-after/` mutatja.
 
 Az U9 „előtte” állapota az `u2-after/website-*` és `u1-after/dashboard-*` képeivel azonos nézetek (egyoszlopos lista, minden sorban „Törlés” gomb); az új kártyás listákat és menüket az `u9-after/` mutatja.
+
+Az U7 „előtte” állapota: unicode fogantyú (⠿), halvány elem és szaggatott helykitöltő (lásd `u4-after/`); az új fogantyút és húzás-visszajelzést az `u7-after/` kivágásai mutatják (a húzott állapot a böngészőben szimulált `dragstart`/`dragover` eseményekkel készült).

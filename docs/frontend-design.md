@@ -139,3 +139,8 @@ Közös design tokenek CSS változókban; a vászon és a publikált kimenet azo
 - **Sorok** (`.list__item`): a cím linkje a teljes sorra kiterjed (`::after`), így a sor egyetlen link (egérrel, érintéssel és billentyűzettel is használható; fókuszkor a sor kapja a gyűrűt). Hover: erősebb keret, finom árnyék; a cím akcentusszínű.
 - **Műveletek**: a gyakori művelet a sor megnyitása; a ritkák az `ActionMenu`-ben vannak (`.list__actions`, a menü a kiterjesztett link fölött; a nyitott menüt tartalmazó sor magasabb rétegre kerül). Oldal: Szerkesztés, majd elkülönítve a veszélyes stílusú Törlés. Webhely: a fejlécben a Szerkesztés gomb és a menü („Webhely törlése”). A törlés megerősítése változatlan.
 - A hierarchia: egy kitöltött elsődleges gomb (Publikálás), az „Új oldal” és a „Szerkesztés” másodlagos.
+
+### Húzófogantyú és húzás-visszajelzés
+
+- A fogantyú `grip-vertical` ikon (1,5 × 2 rem célterület), hoverre háttér és sötétebb szín, húzáskor akcentusszín és `grabbing` kurzor; `aria-label`/`title`: „Húzd az átrendezéshez”. Érintőképernyőn nincs HTML5 húzás, ott a fel/le gomb marad; a billentyűzetes átrendezés (fel/le) változatlan.
+- Húzás közben a húzott kártya a helyén marad, halványan, kicsit kisebben és szaggatott kerettel; a helykitöltő akcentussávos, „Ide kerül: …” feliratú sáv, amely rövid kifakulással jelenik meg (`--motion-fast`, reduced-motion alatt azonnal). A lista húzás közben nem ugrál (nincs CSS-átmenet), a drop utáni áthelyeződés animált (`list-anim-move`).
