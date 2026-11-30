@@ -464,6 +464,18 @@ export const uiIcons: readonly IconDefinition[] = [
     elements: [['path', { d: 'M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z' }]],
   },
   {
+    name: 'grip-vertical',
+    label: 'Húzófogantyú',
+    elements: [
+      ['circle', { cx: '9', cy: '5', r: '1' }],
+      ['circle', { cx: '9', cy: '12', r: '1' }],
+      ['circle', { cx: '9', cy: '19', r: '1' }],
+      ['circle', { cx: '15', cy: '5', r: '1' }],
+      ['circle', { cx: '15', cy: '12', r: '1' }],
+      ['circle', { cx: '15', cy: '19', r: '1' }],
+    ],
+  },
+  {
     name: 'arrow-up',
     label: 'Feljebb',
     elements: [
