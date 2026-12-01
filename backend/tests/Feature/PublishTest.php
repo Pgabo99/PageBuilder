@@ -1053,3 +1053,88 @@ describe('belépési animáció renderelése', function () {
             ->and(substr($html, strpos($html, '</main>')))->not->toContain('class="anim');
     });
 });
+
+describe('accordion csoportok renderelése', function () {
+    it('a nyitott rész open attribútumot, az exkluzív mód name attribútumot, az ikon a címben jelenik meg', function () {
+        $this->index->update(['content' => [
+            ['id' => 'a b<c', 'type' => 'accordion', 'exclusive' => true, 'items' => [
+                ['id' => 'i1', 'title' => 'Első', 'text' => 'Szöveg', 'open' => true, 'icon' => 'star'],
+                ['id' => 'i2', 'title' => 'Második', 'text' => 'Másik'],
+            ]],
+        ]]);
+
+        runJob($this->website);
+
+        $html = file_get_contents("{$this->dir}/proba/index.html");
+        expect($html)
+            ->toContain('<details open name="acc-abc">')
+            ->toContain('<details name="acc-abc">')
+            ->toContain('<summary><svg')
+            ->toContain('<summary>Második</summary>')
+            ->not->toContain('a b<c');
+    });
+
+    it('a beágyazott komponensek a részben jelennek meg, escape-elve és szűrve', function () {
+        $this->index->update(['content' => [
+            ['id' => 'a', 'type' => 'accordion', 'items' => [
+                ['id' => 'i1', 'title' => 'Rész', 'text' => 'Szöveg', 'components' => [
+                    ['id' => 'h', 'type' => 'heading', 'text' => '<b>Cím</b>', 'level' => 3, 'animation' => 'fade-in'],
+                    ['id' => 'x', 'type' => 'columns', 'columns' => [['id' => 'k', 'items' => []]]],
+                    ['id' => 'f', 'type' => 'footer', 'copyright' => 'Rejtett lábléc'],
+                    ['id' => 'y', 'type' => 'accordion', 'items' => [['id' => 'z', 'title' => 'Mély', 'text' => 'Mély szöveg']]],
+                    'szöveg',
+                    ['id' => 't', 'type' => 'text', 'text' => 'Marad'],
+                ]],
+            ]],
+        ]]);
+
+        runJob($this->website);
+
+        $html = file_get_contents("{$this->dir}/proba/index.html");
+        expect($this->website->fresh()->publish_status)->toBe(PublishStatus::Succeeded)
+            ->and($html)
+            ->toContain('<div class="accordion__content">')
+            ->toContain('&lt;b&gt;Cím&lt;/b&gt;')
+            ->toContain('<div class="anim anim--fade-in">')
+            ->toContain('Marad')
+            ->not->toContain('Rejtett lábléc')
+            ->not->toContain('Mély szöveg')
+            ->and(substr_count($html, '<div class="accordion">'))->toBe(1);
+    });
+
+    it('oszlopba ágyazott accordion csoportjának komponensei futáskor sem jelennek meg', function () {
+        $this->index->update(['content' => [
+            ['id' => 'c', 'type' => 'columns', 'columns' => [
+                ['id' => 'k1', 'items' => [
+                    ['id' => 'a', 'type' => 'accordion', 'items' => [
+                        ['id' => 'i1', 'title' => 'Rész', 'text' => 'Szöveg', 'components' => [
+                            ['id' => 't', 'type' => 'text', 'text' => 'Kétszintű tartalom'],
+                        ]],
+                    ]],
+                ]],
+                ['id' => 'k2', 'items' => []],
+            ]],
+        ]]);
+
+        runJob($this->website);
+
+        $html = file_get_contents("{$this->dir}/proba/index.html");
+        expect($html)->toContain('<summary>Rész</summary>')->not->toContain('Kétszintű tartalom');
+    });
+
+    it('a régi accordion HTML-je nem kap új attribútumot vagy tartalmat', function () {
+        $this->index->update(['content' => [
+            ['id' => 'a', 'type' => 'accordion', 'items' => [['id' => 'i', 'title' => 'Kérdés', 'text' => 'Válasz']]],
+        ]]);
+
+        runJob($this->website);
+
+        $html = file_get_contents("{$this->dir}/proba/index.html");
+        expect($html)
+            ->toContain('<details>')
+            ->toContain('<summary>Kérdés</summary>')
+            ->not->toContain('<details open')
+            ->not->toContain('name="acc-')
+            ->not->toContain('accordion__content"');
+    });
+});

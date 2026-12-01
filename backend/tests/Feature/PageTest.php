@@ -495,7 +495,8 @@ describe('tartalom validálása', function () {
             'title' => 'X', 'slug' => 'x', 'content' => [$accordion],
         ])->assertCreated()->assertJsonCount(2, 'data.content.0.items');
 
-        expect(Page::first()->content[0]['items'][0])->toEqual(['id' => 'i1', 'title' => 'Kérdés', 'text' => 'Válasz']);
+        // Az `open` megengedett mező (alapból nyitott rész), az ismeretlen `html` nem tárolódik.
+        expect(Page::first()->content[0]['items'][0])->toEqual(['id' => 'i1', 'title' => 'Kérdés', 'text' => 'Válasz', 'open' => true]);
     });
 
     it('a húsz rész még elfogadott, a huszonegy nem', function () {
@@ -609,6 +610,95 @@ describe('tartalom validálása', function () {
         ])->assertCreated()->assertJsonMissingPath('data.content.0.onclick')->assertJsonMissingPath('data.content.0.html');
 
         expect(Page::first()->content[0])->toEqual(['id' => 'a', 'type' => 'text', 'text' => 'X']);
+    });
+});
+
+describe('accordion csoportok validálása', function () {
+    function postAccordion($test, array $accordion)
+    {
+        return $test->actingAs($test->user)->postJson("/api/v1/websites/{$test->website->id}/pages", [
+            'title' => 'X', 'slug' => 'x'.uniqid(), 'content' => [$accordion],
+        ]);
+    }
+
+    function accordionWith(array $items, array $extra = []): array
+    {
+        return ['id' => 'acc', 'type' => 'accordion', 'items' => $items, ...$extra];
+    }
+
+    function groupItem(array $components = [], array $extra = []): array
+    {
+        return ['id' => 'i'.uniqid(), 'title' => 'Rész', 'text' => 'Szöveg', 'components' => $components, ...$extra];
+    }
+
+    it('elfogadja az ikont, az alapértelmezett állapotot, az exkluzív módot és a beágyazott komponenseket', function () {
+        $accordion = accordionWith([
+            groupItem(
+                [['id' => 'h', 'type' => 'heading', 'text' => 'Cím', 'level' => 3], ['id' => 't', 'type' => 'text', 'text' => 'Szöveg']],
+                ['icon' => 'star', 'open' => true],
+            ),
+            groupItem(),
+        ], ['exclusive' => true]);
+
+        postAccordion($this, $accordion)->assertCreated();
+
+        $stored = Page::first()->content[0];
+        expect($stored['exclusive'])->toBeTrue()
+            ->and($stored['items'][0]['icon'])->toBe('star')
+            ->and($stored['items'][0]['open'])->toBeTrue()
+            ->and($stored['items'][0]['components'])->toHaveCount(2);
+    });
+
+    it('a régi accordion (új mezők nélkül) változatlanul érvényes', function () {
+        postAccordion($this, ['id' => 'a', 'type' => 'accordion', 'items' => [['id' => 'i', 'title' => 'K', 'text' => 'V']]])
+            ->assertCreated();
+    });
+
+    it('hibás ikont és logikai mezőt elutasít', function () {
+        postAccordion($this, accordionWith([groupItem([], ['icon' => 'nincs-ilyen'])]))
+            ->assertUnprocessable()->assertJsonValidationErrors('content.0.items.0.icon');
+        postAccordion($this, accordionWith([groupItem([], ['open' => 'talán'])], ['exclusive' => 'igen'.'nem']))
+            ->assertUnprocessable()->assertJsonValidationErrors(['content.0.items.0.open', 'content.0.exclusive']);
+    });
+
+    it('csoportba nem tehető oszlopkonténer, másik accordion és lábléc', function () {
+        $child = fn (array $component) => postAccordion($this, accordionWith([groupItem([$component])]));
+
+        $child(['id' => 'c', 'type' => 'columns', 'columns' => []])->assertUnprocessable()
+            ->assertJsonValidationErrors('content.0.items.0.components.0.type');
+        $child(['id' => 'c', 'type' => 'accordion', 'items' => []])->assertUnprocessable()
+            ->assertJsonValidationErrors('content.0.items.0.components.0.type');
+        $child(['id' => 'c', 'type' => 'footer', 'copyright' => '© X'])->assertUnprocessable()
+            ->assertJsonValidationErrors('content.0.items.0.components.0.type');
+    });
+
+    it('a beágyazott komponens saját szabályai és az elemszám-korlát érvényes', function () {
+        postAccordion($this, accordionWith([groupItem([['id' => 'h', 'type' => 'heading', 'level' => 2]])]))
+            ->assertUnprocessable()->assertJsonValidationErrors('content.0.items.0.components.0.text');
+
+        $divider = fn (int $i) => ['id' => "d$i", 'type' => 'divider'];
+        postAccordion($this, accordionWith([groupItem(array_map($divider, range(1, 20)))]))->assertCreated();
+        postAccordion($this, accordionWith([groupItem(array_map($divider, range(1, 21)))]))->assertUnprocessable()
+            ->assertJsonValidationErrors('content.0.items.0.components');
+    });
+
+    it('az oldal összes komponense a beágyazottakkal együtt korlátozott', function () {
+        $divider = fn (int $i) => ['id' => "d$i", 'type' => 'divider'];
+        $full = fn () => accordionWith(array_map(
+            fn ($n) => groupItem(array_map($divider, range(1, 20))), range(1, 20),
+        ));
+
+        postAccordion($this, $full())->assertUnprocessable()->assertJsonValidationErrors('content');
+    });
+
+    it('oszlopba ágyazott accordion csoportjába nem kerülhet komponens, üresen megengedett', function () {
+        $columns = fn (array $accordion) => ['id' => 'cols', 'type' => 'columns', 'columns' => [
+            ['id' => 'k1', 'items' => [$accordion]], ['id' => 'k2', 'items' => []],
+        ]];
+
+        postAccordion($this, $columns(accordionWith([groupItem()], ['exclusive' => true])))->assertCreated();
+        postAccordion($this, $columns(accordionWith([groupItem([['id' => 'h', 'type' => 'heading', 'text' => 'C', 'level' => 2]])])))
+            ->assertUnprocessable()->assertJsonValidationErrors('content.0.columns.0.items.0.items.0.components');
     });
 });
 
