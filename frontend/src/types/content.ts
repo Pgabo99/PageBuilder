@@ -214,6 +214,19 @@ export interface AccordionComponent {
   items: AccordionItem[]
 }
 
+/** Egy oszlop a konténerben; az elemei közt oszlopkonténer és lábléc nem lehet (egy beágyazási szint). */
+export interface ColumnsColumn {
+  id: string
+  items: PageComponent[]
+}
+
+export interface ColumnsComponent {
+  id: string
+  type: 'columns'
+  animation?: EntranceAnimation | null
+  columns: ColumnsColumn[]
+}
+
 export type PageComponent =
   | HeadingComponent
   | TextComponent
@@ -227,6 +240,7 @@ export type PageComponent =
   | StatsComponent
   | SocialComponent
   | FooterComponent
+  | ColumnsComponent
 export type ComponentType = PageComponent['type']
 
 export interface Page {

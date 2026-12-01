@@ -7,6 +7,7 @@ import AppCollapse from '@/components/AppCollapse.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import BadgeLabel from '@/components/BadgeLabel.vue'
 import CardsEditor from '@/components/CardsEditor.vue'
+import ColumnsEditor from '@/components/ColumnsEditor.vue'
 import FooterEditor from '@/components/FooterEditor.vue'
 import FormField from '@/components/FormField.vue'
 import IconButton from '@/components/IconButton.vue'
@@ -43,6 +44,8 @@ const props = defineProps<{
   last: boolean
   active: boolean
   targets?: PageTarget[]
+  /** Oszlopban lévő komponens: nincs húzófogantyú (a beágyazott elemek fel/le gombbal rendezhetők). */
+  nested?: boolean
 }>()
 
 const model = defineModel<PageComponent>({ required: true })
@@ -66,9 +69,14 @@ const typeIcon = computed(
 </script>
 
 <template>
-  <div class="component" :class="{ 'component--active': active }">
+  <div
+    class="component"
+    :class="{ 'component--active': active }"
+    :data-nested-component-id="nested ? model.id : undefined"
+  >
     <div class="component__head">
       <span
+        v-if="!nested"
         class="component__handle"
         draggable="true"
         role="img"
@@ -210,6 +218,13 @@ const typeIcon = computed(
 
         <FooterEditor
           v-else-if="model.type === 'footer'"
+          v-model="model"
+          :errors="errors"
+          :targets="targets"
+        />
+
+        <ColumnsEditor
+          v-else-if="model.type === 'columns'"
           v-model="model"
           :errors="errors"
           :targets="targets"

@@ -6,6 +6,8 @@ import {
   cloneComponent,
   ENTRANCE_ANIMATIONS,
   entranceAnimation,
+  holdsComponent,
+  nestedComponentTypes,
   componentLabel,
   componentSummary,
   componentCategories,
@@ -497,5 +499,63 @@ describe('belépési animáció', () => {
     expect(entranceAnimation({ type: 'heading', animation: null })).toBeNull()
     expect(entranceAnimation({ type: 'heading' })).toBeNull()
     expect(entranceAnimation({ type: 'footer', animation: 'fade-in' })).toBeNull()
+  })
+})
+
+describe('oszlopkonténer segédek', () => {
+  it('az új oszlopkonténer két üres oszlopot kap, egyedi azonosítókkal', () => {
+    const component = createComponent('columns')
+
+    expect(component.type).toBe('columns')
+    if (component.type !== 'columns') return
+    expect(component.columns).toHaveLength(2)
+    expect(component.columns.every((column) => column.items.length === 0)).toBe(true)
+    expect(new Set(component.columns.map((column) => column.id)).size).toBe(2)
+  })
+
+  it('a másolat mély: új azonosítók mindenhol, és nem osztozik az eredetivel', () => {
+    const original = createComponent('columns')
+    if (original.type !== 'columns') return
+    original.columns[0]!.items.push({ id: 'h', type: 'heading', text: 'Cím', level: 2 })
+
+    const copy = cloneComponent(original)
+    if (copy.type !== 'columns') return
+
+    expect(copy.id).not.toBe(original.id)
+    expect(copy.columns[0]!.id).not.toBe(original.columns[0]!.id)
+    expect(copy.columns[0]!.items[0]!.id).not.toBe('h')
+    copy.columns[0]!.items.push({ id: 'x', type: 'divider' })
+    expect(original.columns[0]!.items).toHaveLength(1)
+  })
+
+  it('az összefoglaló az oszlopok és az elemek számát mutatja', () => {
+    const component = createComponent('columns')
+    if (component.type !== 'columns') return
+    component.columns[1]!.items.push({ id: 'a', type: 'divider' }, { id: 'b', type: 'divider' })
+
+    expect(componentSummary(component)).toBe('2 oszlop, 2 elem')
+    expect(componentLabel('columns')).toBe('Oszlopok')
+  })
+
+  it('az oszlopba tehető típusok közt nincs oszlopkonténer és lábléc', () => {
+    const types = nestedComponentTypes().map((item) => item.type)
+
+    expect(types).toContain('heading')
+    expect(types).not.toContain('columns')
+    expect(types).not.toContain('footer')
+  })
+})
+
+describe('holdsComponent', () => {
+  it('az azonosítójú komponens és az oszlopkonténere nyitva marad', () => {
+    const columns = createComponent('columns')
+    if (columns.type !== 'columns') return
+    columns.columns[1]!.items.push({ id: 'child', type: 'divider' })
+
+    expect(holdsComponent(columns, columns.id)).toBe(true)
+    expect(holdsComponent(columns, 'child')).toBe(true)
+    expect(holdsComponent(columns, 'other')).toBe(false)
+    expect(holdsComponent(columns, null)).toBe(false)
+    expect(holdsComponent({ id: 'x', type: 'divider' }, 'child')).toBe(false)
   })
 })

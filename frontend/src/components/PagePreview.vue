@@ -18,11 +18,14 @@ import {
   spacerHeight,
   MAX_ACCORDION_ITEMS,
   MAX_CARDS,
+  MAX_COLUMN_ITEMS,
+  MAX_COLUMNS,
+  NESTED_EXCLUDED_TYPES,
   MAX_SOCIAL,
   MAX_STATS,
 } from '@/utils/components'
 import { findBrandIcon, findIcon } from '@/utils/icons'
-import type { FooterLink, PageComponent } from '@/types/content'
+import type { ColumnsColumn, ColumnsComponent, FooterLink, PageComponent } from '@/types/content'
 import { pageStyle, type PageTheme, type WebsitePalette } from '@/utils/themes'
 
 // Az előnézet a szerkesztett (akár mentetlen) tartalomból renderel, a publikált oldal megjelenésével.
@@ -34,6 +37,8 @@ const props = defineProps<{
   accent?: string | null
   palette?: WebsitePalette | null
   activeId?: string | null
+  /** Oszlopba ágyazott előnézet: nincs saját téma és keret, a szülőtől örököl. */
+  nested?: boolean
 }>()
 
 defineEmits<{ select: [id: string] }>()
@@ -57,12 +62,27 @@ const footerLinks = (links: readonly FooterLink[] | null | undefined): FooterLin
 const shownAnimation = (component: PageComponent): string | undefined =>
   component.id === props.activeId ? (entranceAnimation(component) ?? undefined) : undefined
 
+// Mint a publikált oldalon: legfeljebb a megengedett oszlop- és elemszám, oszlopban konténer és lábléc nélkül.
+const columnList = (component: ColumnsComponent): ColumnsColumn[] =>
+  (Array.isArray(component.columns) ? component.columns : [])
+    .slice(0, MAX_COLUMNS)
+    .map((column) => ({
+      id: column.id,
+      items: (Array.isArray(column.items) ? column.items : [])
+        .filter((item) => !NESTED_EXCLUDED_TYPES.includes(item.type))
+        .slice(0, MAX_COLUMN_ITEMS),
+    }))
+
 const level = (value: number): number => Math.min(6, Math.max(1, Math.trunc(value) || 2))
 </script>
 
 <template>
-  <div class="preview" :style="style" aria-hidden="true">
-    <p v-if="components.length === 0" class="preview__empty">Az oldal még üres.</p>
+  <div
+    :class="nested ? 'preview__column' : 'preview'"
+    :style="nested ? undefined : style"
+    aria-hidden="true"
+  >
+    <p v-if="components.length === 0 && !nested" class="preview__empty">Az oldal még üres.</p>
     <template v-for="component in shown" :key="component.id">
       <component
         :is="`h${level(component.level)}`"
@@ -77,6 +97,25 @@ const level = (value: number): number => Math.min(6, Math.max(1, Math.trunc(valu
           component.text
         }}
       </component>
+      <div
+        v-else-if="component.type === 'columns'"
+        class="preview__item preview__columns"
+        :class="[
+          `preview__columns--${Math.min(columnList(component).length, MAX_COLUMNS)}`,
+          { 'preview__item--active': component.id === activeId },
+        ]"
+        :data-component-id="component.id"
+        @click.self="$emit('select', component.id)"
+      >
+        <PagePreview
+          v-for="column in columnList(component)"
+          :key="column.id"
+          nested
+          :components="column.items"
+          :active-id="activeId"
+          @select="$emit('select', $event)"
+        />
+      </div>
       <div
         v-else-if="component.type === 'text' && component.format === 'markdown'"
         class="preview__item preview__rich"
@@ -875,6 +914,22 @@ const level = (value: number): number => Math.min(6, Math.max(1, Math.trunc(valu
     opacity: 0;
     transform: scale(0.95);
   }
+
+/* Oszlopok: ugyanaz a rács, mint a publikált oldalon; kis képernyőn egymás alá törnek. */
+.preview__columns {
+  --cols: 2;
+
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(max(14rem, calc((100% - (var(--cols) - 1) * 1.5rem) / var(--cols))), 1fr)
+  );
+  gap: 1.5rem;
+  margin: 1rem 0;
+}
+
+.preview__columns--3 {
+  --cols: 3;
 }
 
 .preview__empty {
