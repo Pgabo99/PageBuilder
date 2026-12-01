@@ -47,6 +47,14 @@
             .accordion details[open]::details-content { block-size: auto; }
         }
         @media (prefers-reduced-motion: reduce) { .accordion details::details-content { transition: none; } }
+        .anim { animation: .5s ease-out both; }
+        .anim--fade-in { animation-name: pb-fade-in; } .anim--slide-up { animation-name: pb-slide-up; } .anim--slide-left { animation-name: pb-slide-left; } .anim--slide-right { animation-name: pb-slide-right; } .anim--scale-in { animation-name: pb-scale-in; }
+        @keyframes pb-fade-in { from { opacity: 0; } }
+        @keyframes pb-slide-up { from { opacity: 0; transform: translateY(1.5rem); } }
+        @keyframes pb-slide-left { from { opacity: 0; transform: translateX(1.5rem); } }
+        @keyframes pb-slide-right { from { opacity: 0; transform: translateX(-1.5rem); } }
+        @keyframes pb-scale-in { from { opacity: 0; transform: scale(.95); } }
+        @media (prefers-reduced-motion: reduce) { .anim { animation: none; } }
         .heading--small, .heading--medium, .heading--large, .heading--xlarge { line-height: 1.25; overflow-wrap: anywhere; }
         .heading--small { font-size: 1.25rem; }
         .heading--medium { font-size: 1.75rem; }
