@@ -25,6 +25,7 @@ import {
   componentTypes,
   componentSummary,
   DIVIDER_OPTIONS,
+  ENTRANCE_ANIMATIONS,
   HEADING_LEVEL_OPTIONS,
   HEADING_OPTIONS,
   MARKDOWN_HINT,
@@ -314,6 +315,20 @@ const typeIcon = computed(
           v-model="model.items"
           :errors="errors"
         />
+
+        <SettingsGroup
+          v-if="model.type !== 'footer'"
+          title="Animáció"
+          :invalid="hasError('animation')"
+        >
+          <SelectField
+            v-model="model.animation"
+            label="Belépési animáció (publikált oldalon)"
+            empty-label="Nincs animáció"
+            :options="ENTRANCE_ANIMATIONS"
+            :error="errors.animation"
+          />
+        </SettingsGroup>
       </div>
     </AppCollapse>
   </div>

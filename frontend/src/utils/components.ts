@@ -1,5 +1,6 @@
 import type {
   AccordionItem,
+  EntranceAnimation,
   TextFormat,
   FooterLink,
   SocialItem,
@@ -432,6 +433,24 @@ export function createStat(): StatItem {
 /** Új rész: a szerver üres címet és szöveget nem fogad el. */
 export function createAccordionItem(): AccordionItem {
   return { id: newId(), title: 'Új rész', text: 'Új tartalom' }
+}
+
+/** A belépési animációk (a backend `PageContentRules::ANIMATIONS`-szal azonos készlet). */
+export const ENTRANCE_ANIMATIONS: { value: EntranceAnimation; label: string }[] = [
+  { value: 'fade-in', label: 'Áttűnés' },
+  { value: 'slide-up', label: 'Beúszás alulról' },
+  { value: 'slide-left', label: 'Beúszás jobbról' },
+  { value: 'slide-right', label: 'Beúszás balról' },
+  { value: 'scale-in', label: 'Felnagyítás' },
+]
+
+/** A komponens érvényes belépési animációja (a lábléc kivételével), egyébként `null`. */
+export function entranceAnimation(component: {
+  type: string
+  animation?: string | null
+}): EntranceAnimation | null {
+  if (component.type === 'footer') return null
+  return ENTRANCE_ANIMATIONS.find((item) => item.value === component.animation)?.value ?? null
 }
 
 /** Új komponens értelmes alapértékekkel (a szerver üres szöveget nem fogad el). */

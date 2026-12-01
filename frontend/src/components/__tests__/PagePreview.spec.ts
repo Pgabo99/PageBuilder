@@ -825,4 +825,30 @@ describe('PagePreview', () => {
   it('a képernyőolvasók elől rejtett: a tartalom az űrlapban is elérhető', () => {
     expect(mount(PagePreview, { props: { components } }).attributes('aria-hidden')).toBe('true')
   })
+
+  describe('belépési animáció', () => {
+    const animated: PageComponent[] = [
+      { id: 'a', type: 'heading', text: 'Cím', level: 2, animation: 'slide-up' },
+      { id: 'b', type: 'text', text: 'Szöveg', animation: 'fade-in' },
+      { id: 'c', type: 'text', text: 'Hibás', animation: 'spin' as 'fade-in' },
+    ]
+
+    it('csak a kijelölt elemen mutatja be az animációt', () => {
+      const wrapper = mount(PagePreview, { props: { components: animated, activeId: 'a' } })
+
+      expect(wrapper.find('h2').attributes('data-animation')).toBe('slide-up')
+      expect(wrapper.findAll('[data-animation]')).toHaveLength(1)
+    })
+
+    it('kijelölés nélkül és érvénytelen értéknél nincs animáció', () => {
+      expect(
+        mount(PagePreview, { props: { components: animated } }).findAll('[data-animation]'),
+      ).toHaveLength(0)
+      expect(
+        mount(PagePreview, { props: { components: animated, activeId: 'c' } }).findAll(
+          '[data-animation]',
+        ),
+      ).toHaveLength(0)
+    })
+  })
 })

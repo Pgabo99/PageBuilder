@@ -1434,6 +1434,7 @@ describe('PageEditorView', () => {
         ['Tartalom', 'true'],
         ['Megjelenés', 'false'],
         ['Ikon', 'false'],
+        ['Animáció', 'false'],
       ])
 
       await addByLabel(wrapper, 'Szöveg')
