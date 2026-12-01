@@ -988,7 +988,8 @@ describe('oszlopkonténer renderelése', function () {
         expect($this->website->fresh()->publish_status)->toBe(PublishStatus::Succeeded)
             ->and($html)->toContain('Marad')
             ->not->toContain('Rejtett lábléc')
-            ->and(substr_count($html, '<div class="columns '))->toBe(2);
+            // Az oszlopok nélküli (üres) konténer nem renderelődik, így csak az egyik marad.
+            ->and(substr_count($html, '<div class="columns '))->toBe(1);
     });
 
     it('a régi komponensek HTML-je az oszlopok bevezetése után változatlan', function () {

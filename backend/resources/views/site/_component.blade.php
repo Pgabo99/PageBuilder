@@ -31,18 +31,20 @@
         </div>
         @break
     @case('columns')
-    @php($columns = $site->columnList($component))
-    <div class="columns columns--{{ count($columns) }}">
-    @foreach ($columns as $column)
-        <div class="column">
-        @foreach ($column as $child)
-            @include('site._component', ['component' => $child])
+        @php($columns = $site->columnList($component))
+        @if ($columns)
+        <div class="columns columns--{{ count($columns) }}">
+        @foreach ($columns as $column)
+            <div class="column">
+            @foreach ($column as $child)
+                @include('site._component', ['component' => $child])
+            @endforeach
+            </div>
         @endforeach
         </div>
-    @endforeach
-    </div>
-    @break
-@case('footer')
+        @endif
+        @break
+    @case('footer')
         {{-- A lábléc az oldal végén jelenik meg (a </main> után). --}}
         @break
     @case('social')
