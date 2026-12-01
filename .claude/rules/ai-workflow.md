@@ -19,7 +19,7 @@ MVP-beadandó: minden követelményhez a legegyszerűbb működő megoldás ([ro
 - Új függőség telepítése (Composer, npm, Docker image, Terraform provider, Claude Code plugin).
 - Destruktív művelet: fájl- vagy könyvtártörlés, adatbázis törlése vagy `migrate:fresh`, `docker volume rm`, `git reset --hard`, `terraform destroy`.
 - Felhőerőforrás létrehozása vagy módosítása (`terraform apply`): előtte költségbecslés és külön egyeztetés.
-- Merge: csak a felhasználó jóváhagyásával (admin merge és a branch protection megkerülése külön, kifejezett engedéllyel, csak az adott PR-ra). A terv jóváhagyása az issue, a branch, a commitok, a push és a PR létrehozására is felhatalmaz. A `main`-re közvetlen commit tilos.
+- Merge: a főagent önállóan merge-elhet, ha a kódellenőrzés (lehetőleg külön reviewer subagenttel) hibátlan és minden kötelező CI-check zöld. Admin merge és a branch protection megkerülése vagy kikapcsolása továbbra is tilos, külön kifejezett engedély nélkül. A terv jóváhagyása az issue, a branch, a commitok, a push és a PR létrehozására is felhatalmaz. A `main`-re közvetlen commit tilos.
 
 ## GitHub Issues
 
@@ -37,17 +37,17 @@ MVP-beadandó: minden követelményhez a legegyszerűbb működő megoldás ([ro
 6. Atomi commitok menet közben, magyar üzenettel: egy commit egy logikailag összetartozó módosítás; független módosítás nem kerül egy commitba, összetartozó nem darabolódik mesterségesen.
 7. Push.
 8. Pull Request egy issue-ra, magyar címmel, a `.github/pull_request_template.md` szerint (`Closes #<szám>`); assignee, milestone és labelek, mint az issue-nál.
-9. Merge csak teszt, kódellenőrzés és a felhasználó jóváhagyása után.
+9. Merge csak zöld teszt, hibátlan kódellenőrzés és zöld CI után; a felhasználó jóváhagyása nem kell (sikertelen CI-nál javítás, nem merge).
 10. A lokális `main` frissítése (`git switch main && git pull`), a merge-elt helyi branch törlése.
 11. A következő issue csak ezután indul.
 
 ## Önálló munkavégzés és jóváhagyás
 
-Minimális felhasználói interakció: ne állj meg minden részfeladat után, ha nincs valódi akadály, folytasd a következő önállóan elvégezhető feladattal. A kérdéseket és a jóváhagyásra váró PR-okat gyűjtsd össze, és egyszerre mutasd be; PR zöld CI-ra vagy jóváhagyásra várása közben készíts elő független feladatot.
+Minimális felhasználói interakció: ne állj meg minden részfeladat után, ha nincs valódi akadály, folytasd a következő önállóan elvégezhető feladattal. Kérdést csak jelentős, visszafordíthatatlan döntésnél tegyél fel. Zöld CI-ra várás közben dolgozz független feladaton. Apró lépésekről ne számolj be: több kész feladat után kompakt összefoglaló (issue-k és merge-elt PR-ok, teszt- és CI-állapot, vizuális változások, akadályok, következő feladatok).
 
 Önállóan végezhető: issue-tervezés és -létrehozás, implementáció, kisebb vizuális és technikai döntések, tesztek írása és futtatása, code review, hibajavítás, dokumentáció, commit, push, PR, CI-hibák elemzése és javítása, subagentek indítása.
 
-Jóváhagyás kell: jelentős architekturális változtatás, adatbázis-struktúra módosítása, új külső függőség, biztonsági szabály módosítása, adattörlés (csak a kifejezetten engedélyezett, ellenőrzött adat), PR merge-elése, jelentős vizuális koncepció elfogadása, nem egyértelmű üzleti követelmény, a hatókör jelentős bővítése. Az eszközengedélyeket és a biztonsági korlátozásokat nem lazítjuk automatikusan.
+Jóváhagyás kell: jelentős architekturális változtatás, adatbázis-struktúra módosítása, új külső függőség, biztonsági szabály módosítása, adattörlés (csak a kifejezetten engedélyezett, ellenőrzött adat), jelentős vizuális koncepció elfogadása, nem egyértelmű üzleti követelmény, a hatókör jelentős bővítése. Az eszközengedélyeket és a biztonsági korlátozásokat nem lazítjuk automatikusan.
 
 ## Subagentek és párhuzamosítás
 
