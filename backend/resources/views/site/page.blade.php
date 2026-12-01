@@ -41,6 +41,8 @@
         .accordion summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
         .accordion details[open] summary { color: var(--accent); }
         .accordion details p { margin: 0; padding: 0 1rem 1rem; }
+        .accordion summary .icon { margin-right: .5rem; }
+        .accordion__content { padding: 0 1rem 1rem; }
         @supports selector(::details-content) {
             .accordion details { interpolate-size: allow-keywords; }
             .accordion details::details-content { block-size: 0; overflow: clip; transition: block-size .22s cubic-bezier(.2, 0, 0, 1), content-visibility .22s allow-discrete; }
