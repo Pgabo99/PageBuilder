@@ -825,4 +825,74 @@ describe('PagePreview', () => {
   it('a képernyőolvasók elől rejtett: a tartalom az űrlapban is elérhető', () => {
     expect(mount(PagePreview, { props: { components } }).attributes('aria-hidden')).toBe('true')
   })
+
+  describe('oszlopkonténer', () => {
+    const columns = (...lists: PageComponent[][]): PageComponent => ({
+      id: 'cols',
+      type: 'columns',
+      columns: lists.map((items, index) => ({ id: `k${index}`, items })),
+    })
+
+    it('az oszlopokat rácsban, a beágyazott komponensekkel jeleníti meg', () => {
+      const wrapper = mount(PagePreview, {
+        props: {
+          components: [
+            columns(
+              [{ id: 'h', type: 'heading', text: 'Bal', level: 2 }],
+              [{ id: 't', type: 'text', text: 'Jobb' }],
+            ),
+          ],
+        },
+      })
+
+      expect(wrapper.find('.preview__columns').classes()).toContain('preview__columns--2')
+      expect(wrapper.findAll('.preview__column')).toHaveLength(2)
+      expect(wrapper.find('.preview__column h2').text()).toBe('Bal')
+      expect(wrapper.text()).toContain('Jobb')
+      // A beágyazott előnézet nem kap saját témát és keretet.
+      expect(wrapper.findAll('.preview')).toHaveLength(1)
+    })
+
+    it('három oszlopnál külön osztályt kap, az üres oszlop nem jelez üres oldalt', () => {
+      const wrapper = mount(PagePreview, { props: { components: [columns([], [], [])] } })
+
+      expect(wrapper.find('.preview__columns--3').exists()).toBe(true)
+      expect(wrapper.find('.preview__empty').exists()).toBe(false)
+    })
+
+    it('oszlopban konténer és lábléc nem jelenik meg, a hibás adat nem törik meg', () => {
+      const wrapper = mount(PagePreview, {
+        props: {
+          components: [
+            columns(
+              [
+                columns([]),
+                { id: 'f', type: 'footer', copyright: 'Rejtett', links: [] },
+                { id: 't', type: 'text', text: 'Marad' },
+              ],
+              [],
+            ),
+            { id: 'bad', type: 'columns' } as unknown as PageComponent,
+          ],
+        },
+      })
+
+      expect(wrapper.text()).toContain('Marad')
+      expect(wrapper.text()).not.toContain('Rejtett')
+      expect(wrapper.findAll('.preview__columns')).toHaveLength(2)
+    })
+
+    it('a beágyazott elemre kattintva a beágyazott elem azonosítóját jelzi, és kijelöltként mutatja', async () => {
+      const wrapper = mount(PagePreview, {
+        props: {
+          components: [columns([{ id: 'h', type: 'heading', text: 'Bal', level: 2 }], [])],
+          activeId: 'h',
+        },
+      })
+
+      expect(wrapper.find('h2').classes()).toContain('preview__item--active')
+      await wrapper.find('h2').trigger('click')
+      expect(wrapper.emitted('select')).toEqual([['h']])
+    })
+  })
 })

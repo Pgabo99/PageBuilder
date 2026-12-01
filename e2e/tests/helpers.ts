@@ -41,7 +41,7 @@ export async function createPage(page: Page, title: string, slug: string): Promi
 }
 
 /** A szerkesztőben a "Hozzáadás" sávból új komponenst vesz fel. */
-export async function addComponent(page: Page, label: 'Címsor' | 'Szöveg' | 'Gomb' | 'Kártyák' | 'Becsukható részek' | 'Elválasztó' | 'Térköz' | 'Értesítődoboz' | 'Idézet' | 'Statisztika' | 'Közösségi média' | 'Lábléc'): Promise<void> {
+export async function addComponent(page: Page, label: 'Címsor' | 'Oszlopok' | 'Szöveg' | 'Gomb' | 'Kártyák' | 'Becsukható részek' | 'Elválasztó' | 'Térköz' | 'Értesítődoboz' | 'Idézet' | 'Statisztika' | 'Közösségi média' | 'Lábléc'): Promise<void> {
   const trigger = page.getByRole('button', { name: '+ Elem hozzáadása' })
   if ((await trigger.getAttribute('aria-expanded')) !== 'true') await trigger.click()
   await page
