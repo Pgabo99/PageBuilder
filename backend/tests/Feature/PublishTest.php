@@ -946,3 +946,59 @@ describe('színek a publikált oldalon', function () {
             ->toContain('--bg: #ffffff');
     });
 });
+
+describe('oszlopkonténer renderelése', function () {
+    it('az oszlopokat grid-ként rendereli, a beágyazott tartalom escape-elt', function () {
+        $this->index->update(['content' => [
+            ['id' => 'cols', 'type' => 'columns', 'columns' => [
+                ['id' => 'k1', 'items' => [['id' => 'h', 'type' => 'heading', 'text' => '<b>Bal</b>', 'level' => 2]]],
+                ['id' => 'k2', 'items' => [['id' => 't', 'type' => 'text', 'text' => 'Jobb oldal']]],
+            ]],
+        ]]);
+
+        runJob($this->website);
+
+        $html = file_get_contents("{$this->dir}/proba/index.html");
+        expect($html)
+            ->toContain('<div class="columns columns--2">')
+            ->toContain('&lt;b&gt;Bal&lt;/b&gt;')
+            ->toContain('Jobb oldal')
+            ->not->toContain('<b>Bal')
+            ->and(substr_count($html, '<div class="column">'))->toBe(2);
+    });
+
+    it('futáskor is egyszintű: beágyazott konténer és lábléc kimarad, a hibás adat nem töri meg a publikálást', function () {
+        $this->index->update(['content' => [
+            ['id' => 'cols', 'type' => 'columns', 'columns' => [
+                ['id' => 'k1', 'items' => [
+                    ['id' => 'x', 'type' => 'columns', 'columns' => [['id' => 'a', 'items' => []]]],
+                    ['id' => 'f', 'type' => 'footer', 'text' => 'Rejtett lábléc'],
+                    'szöveg',
+                    ['id' => 't', 'type' => 'text', 'text' => 'Marad'],
+                ]],
+                'nem tömb',
+                ['id' => 'k3', 'items' => 'nem tömb'],
+            ]],
+            ['id' => 'e', 'type' => 'columns'],
+        ]]);
+
+        runJob($this->website);
+
+        $html = file_get_contents("{$this->dir}/proba/index.html");
+        expect($this->website->fresh()->publish_status)->toBe(PublishStatus::Succeeded)
+            ->and($html)->toContain('Marad')
+            ->not->toContain('Rejtett lábléc')
+            // Az oszlopok nélküli (üres) konténer nem renderelődik, így csak az egyik marad.
+            ->and(substr_count($html, '<div class="columns '))->toBe(1);
+    });
+
+    it('a régi komponensek HTML-je az oszlopok bevezetése után változatlan', function () {
+        runJob($this->website);
+
+        $html = file_get_contents("{$this->dir}/proba/index.html");
+        expect($html)
+            ->toContain('<h1>Üdvözöllek</h1>')
+            ->toContain('<p>Első bekezdés</p>')
+            ->not->toContain('class="columns');
+    });
+});

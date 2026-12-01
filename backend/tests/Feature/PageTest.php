@@ -612,6 +612,89 @@ describe('tartalom validálása', function () {
     });
 });
 
+describe('oszlopkonténer validálása', function () {
+    function columnsComponent(array $columns): array
+    {
+        return ['id' => 'cols', 'type' => 'columns', 'columns' => $columns];
+    }
+
+    function twoColumns(array $first = [], array $second = []): array
+    {
+        return columnsComponent([
+            ['id' => 'k1', 'items' => $first],
+            ['id' => 'k2', 'items' => $second],
+        ]);
+    }
+
+    function postContent($test, array $content)
+    {
+        return $test->actingAs($test->user)->postJson("/api/v1/websites/{$test->website->id}/pages", [
+            'title' => 'X', 'slug' => 'x'.uniqid(), 'content' => $content,
+        ]);
+    }
+
+    it('elfogadja a két oszlopot beágyazott komponensekkel, és csak a megengedett mezőket tárolja', function () {
+        $content = [twoColumns(
+            [['id' => 'h', 'type' => 'heading', 'text' => 'Cím', 'level' => 2, 'html' => '<script>']],
+            [['id' => 't', 'type' => 'text', 'text' => 'Szöveg']],
+        )];
+
+        postContent($this, $content)->assertCreated();
+
+        $stored = Page::first()->content[0];
+        expect($stored['columns'][0]['items'][0])->not->toHaveKey('html')
+            ->and($stored['columns'][0]['items'][0]['text'])->toBe('Cím')
+            ->and($stored['columns'][1]['items'][0]['type'])->toBe('text');
+    });
+
+    it('a három oszlop elfogadott, az egy és a négy hibás', function () {
+        $col = fn (string $id) => ['id' => $id, 'items' => []];
+
+        postContent($this, [columnsComponent([$col('a'), $col('b'), $col('c')])])->assertCreated();
+        postContent($this, [columnsComponent([$col('a')])])->assertUnprocessable()
+            ->assertJsonValidationErrors('content.0.columns');
+        postContent($this, [columnsComponent([$col('a'), $col('b'), $col('c'), $col('d')])])->assertUnprocessable()
+            ->assertJsonValidationErrors('content.0.columns');
+    });
+
+    it('oszlopba nem tehető oszlopkonténer és lábléc', function () {
+        postContent($this, [twoColumns([twoColumns()])])->assertUnprocessable()
+            ->assertJsonValidationErrors('content.0.columns.0.items.0.type');
+        postContent($this, [twoColumns([['id' => 'f', 'type' => 'footer', 'text' => 'Lábléc']])])->assertUnprocessable()
+            ->assertJsonValidationErrors('content.0.columns.0.items.0.type');
+    });
+
+    it('a beágyazott komponens saját szabályai érvényesek (pl. hiányzó szöveg)', function () {
+        postContent($this, [twoColumns([['id' => 'h', 'type' => 'heading', 'level' => 2]])])->assertUnprocessable()
+            ->assertJsonValidationErrors('content.0.columns.0.items.0.text');
+    });
+
+    it('az oszlopok elemszáma és az oldal összes komponense korlátozott', function () {
+        $item = fn (int $i) => ['id' => "i$i", 'type' => 'divider'];
+
+        postContent($this, [twoColumns(array_map($item, range(1, 20)))])->assertCreated();
+        postContent($this, [twoColumns(array_map($item, range(1, 21)))])->assertUnprocessable()
+            ->assertJsonValidationErrors('content.0.columns.0.items');
+
+        // Háromoszlopos, teli konténerből 61 komponens (a konténerrel együtt): kettő már túllépi a 100-as korlátot.
+        $full = fn () => columnsComponent(array_map(
+            fn ($c) => ['id' => "k$c", 'items' => array_map($item, range(1, 20))], [1, 2, 3],
+        ));
+        postContent($this, [$full()])->assertCreated();
+        postContent($this, [$full(), $full()])->assertUnprocessable()
+            ->assertJsonValidationErrors('content');
+    });
+
+    it('az oszlopok id-ja és items mezője kötelező', function () {
+        postContent($this, [columnsComponent([['items' => []], ['id' => 'k2']])])->assertUnprocessable()
+            ->assertJsonValidationErrors(['content.0.columns.0.id', 'content.0.columns.1.items']);
+    });
+
+    it('a korábbi lapos tartalom változatlanul érvényes', function () {
+        postContent($this, validContent())->assertCreated();
+    });
+});
+
 describe('saját oldal', function () {
     beforeEach(fn () => $this->page = Page::factory()->for($this->website)->create(['slug' => 'sajat', 'position' => 1]));
 
