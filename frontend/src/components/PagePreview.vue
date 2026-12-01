@@ -5,6 +5,7 @@ import AppIcon from '@/components/AppIcon.vue'
 import RichText from '@/components/RichText.vue'
 import {
   buttonClasses,
+  entranceAnimation,
   buttonWrapClasses,
   cardsClasses,
   dividerClasses,
@@ -57,6 +58,10 @@ const shown = computed(() => {
 const footerLinks = (links: readonly FooterLink[] | null | undefined): FooterLink[] =>
   (links ?? []).filter((link) => link.label && SAFE_URL.test(link.url)).slice(0, MAX_FOOTER_LINKS)
 
+// A belépési animációt a kijelölt elem mutatja be (kijelöléskor és az érték váltásakor egyszer lejátszva).
+const shownAnimation = (component: PageComponent): string | undefined =>
+  component.id === props.activeId ? (entranceAnimation(component) ?? undefined) : undefined
+
 // Mint a publikált oldalon: legfeljebb a megengedett oszlop- és elemszám, oszlopban konténer és lábléc nélkül.
 const columnList = (component: ColumnsComponent): ColumnsColumn[] =>
   (Array.isArray(component.columns) ? component.columns : [])
@@ -85,6 +90,7 @@ const level = (value: number): number => Math.min(6, Math.max(1, Math.trunc(valu
         class="preview__item"
         :class="[{ 'preview__item--active': component.id === activeId }, headingClasses(component)]"
         :data-component-id="component.id"
+        :data-animation="shownAnimation(component)"
         @click="$emit('select', component.id)"
       >
         <AppIcon v-if="component.icon" class="preview__icon" :name="component.icon" />{{
@@ -99,6 +105,7 @@ const level = (value: number): number => Math.min(6, Math.max(1, Math.trunc(valu
           { 'preview__item--active': component.id === activeId },
         ]"
         :data-component-id="component.id"
+        :data-animation="shownAnimation(component)"
         @click.self="$emit('select', component.id)"
       >
         <PagePreview
@@ -115,6 +122,7 @@ const level = (value: number): number => Math.min(6, Math.max(1, Math.trunc(valu
         class="preview__item preview__rich"
         :class="{ 'preview__item--active': component.id === activeId }"
         :data-component-id="component.id"
+        :data-animation="shownAnimation(component)"
         @click="$emit('select', component.id)"
       >
         <RichText :source="component.text" />
@@ -124,6 +132,7 @@ const level = (value: number): number => Math.min(6, Math.max(1, Math.trunc(valu
         class="preview__item"
         :class="{ 'preview__item--active': component.id === activeId }"
         :data-component-id="component.id"
+        :data-animation="shownAnimation(component)"
         @click="$emit('select', component.id)"
       >
         {{ component.text }}
@@ -133,6 +142,7 @@ const level = (value: number): number => Math.min(6, Math.max(1, Math.trunc(valu
         class="preview__item preview__cards"
         :class="[{ 'preview__item--active': component.id === activeId }, cardsClasses(component)]"
         :data-component-id="component.id"
+        :data-animation="shownAnimation(component)"
         @click="$emit('select', component.id)"
       >
         <article
@@ -157,6 +167,7 @@ const level = (value: number): number => Math.min(6, Math.max(1, Math.trunc(valu
         class="preview__item preview__accordion"
         :class="{ 'preview__item--active': component.id === activeId }"
         :data-component-id="component.id"
+        :data-animation="shownAnimation(component)"
         @click="$emit('select', component.id)"
       >
         <details v-for="item in component.items.slice(0, MAX_ACCORDION_ITEMS)" :key="item.id">
@@ -169,6 +180,7 @@ const level = (value: number): number => Math.min(6, Math.max(1, Math.trunc(valu
         class="preview__item preview__footer"
         :class="{ 'preview__item--active': component.id === activeId }"
         :data-component-id="component.id"
+        :data-animation="shownAnimation(component)"
         @click="$emit('select', component.id)"
       >
         <ul v-if="footerLinks(component.links).length" class="preview__footer-links">
@@ -192,6 +204,7 @@ const level = (value: number): number => Math.min(6, Math.max(1, Math.trunc(valu
         class="preview__item preview__social"
         :class="{ 'preview__item--active': component.id === activeId }"
         :data-component-id="component.id"
+        :data-animation="shownAnimation(component)"
         @click="$emit('select', component.id)"
       >
         <template v-for="link in component.items.slice(0, MAX_SOCIAL)" :key="link.id">
@@ -205,6 +218,7 @@ const level = (value: number): number => Math.min(6, Math.max(1, Math.trunc(valu
         class="preview__item preview__stats"
         :class="{ 'preview__item--active': component.id === activeId }"
         :data-component-id="component.id"
+        :data-animation="shownAnimation(component)"
         @click="$emit('select', component.id)"
       >
         <div
@@ -224,6 +238,7 @@ const level = (value: number): number => Math.min(6, Math.max(1, Math.trunc(valu
         class="preview__item preview__quote"
         :class="{ 'preview__item--active': component.id === activeId }"
         :data-component-id="component.id"
+        :data-animation="shownAnimation(component)"
         @click="$emit('select', component.id)"
       >
         <blockquote>
@@ -248,6 +263,7 @@ const level = (value: number): number => Math.min(6, Math.max(1, Math.trunc(valu
           `preview__alert--${alertVariant(component.variant)}`,
         ]"
         :data-component-id="component.id"
+        :data-animation="shownAnimation(component)"
         @click="$emit('select', component.id)"
       >
         <span class="preview__alert-icon">
@@ -266,6 +282,7 @@ const level = (value: number): number => Math.min(6, Math.max(1, Math.trunc(valu
         :class="{ 'preview__item--active': component.id === activeId }"
         :style="{ height: `${spacerHeight(component.height)}rem` }"
         :data-component-id="component.id"
+        :data-animation="shownAnimation(component)"
         @click="$emit('select', component.id)"
       ></div>
       <div
@@ -273,6 +290,7 @@ const level = (value: number): number => Math.min(6, Math.max(1, Math.trunc(valu
         class="preview__item preview__divider-wrap"
         :class="{ 'preview__item--active': component.id === activeId }"
         :data-component-id="component.id"
+        :data-animation="shownAnimation(component)"
         @click="$emit('select', component.id)"
       >
         <hr class="preview__divider" :class="dividerClasses(component)" />
@@ -285,6 +303,7 @@ const level = (value: number): number => Math.min(6, Math.max(1, Math.trunc(valu
           buttonWrapClasses(component),
         ]"
         :data-component-id="component.id"
+        :data-animation="shownAnimation(component)"
         @click="$emit('select', component.id)"
       >
         <span class="preview__button" :class="buttonClasses(component)">{{ component.label }}</span>
@@ -837,6 +856,65 @@ const level = (value: number): number => Math.min(6, Math.max(1, Math.trunc(valu
 .preview__rich :deep(ul),
 .preview__rich :deep(ol) {
   padding-left: 1.5rem;
+}
+
+/* Belépési animáció bemutatása: csak a kijelölt elemen; reduced-motion alatt a tokenek 0 ms-ra állnak. */
+.preview__item[data-animation] {
+  animation: var(--motion-slow) ease-out both;
+}
+
+.preview__item[data-animation='fade-in'] {
+  animation-name: preview-fade-in;
+}
+
+.preview__item[data-animation='slide-up'] {
+  animation-name: preview-slide-up;
+}
+
+.preview__item[data-animation='slide-left'] {
+  animation-name: preview-slide-left;
+}
+
+.preview__item[data-animation='slide-right'] {
+  animation-name: preview-slide-right;
+}
+
+.preview__item[data-animation='scale-in'] {
+  animation-name: preview-scale-in;
+}
+
+@keyframes preview-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes preview-slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(1.5rem);
+  }
+}
+
+@keyframes preview-slide-left {
+  from {
+    opacity: 0;
+    transform: translateX(1rem);
+  }
+}
+
+@keyframes preview-slide-right {
+  from {
+    opacity: 0;
+    transform: translateX(-1rem);
+  }
+}
+
+@keyframes preview-scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
 }
 
 /* Oszlopok: ugyanaz a rács, mint a publikált oldalon; kis képernyőn egymás alá törnek. */

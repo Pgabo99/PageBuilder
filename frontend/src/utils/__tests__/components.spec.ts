@@ -4,6 +4,8 @@ import { brandIconNames, findTypeIcon, iconNames } from '../icons'
 
 import {
   cloneComponent,
+  ENTRANCE_ANIMATIONS,
+  entranceAnimation,
   holdsComponent,
   nestedComponentTypes,
   componentLabel,
@@ -477,6 +479,26 @@ describe('komponenstípus-definíció', () => {
 
   it('a keresési alak ékezet-, kis/nagybetű- és szóköz-független', () => {
     expect(normalizeSearch('  ÉrtesÍtődoboz ')).toBe('ertesitodoboz')
+  })
+})
+
+describe('belépési animáció', () => {
+  it('a lista a backend készletével azonos, öt elem', () => {
+    expect(ENTRANCE_ANIMATIONS.map((item) => item.value)).toEqual([
+      'fade-in',
+      'slide-up',
+      'slide-left',
+      'slide-right',
+      'scale-in',
+    ])
+  })
+
+  it('érvénytelen értéket és a láblécet nem animálja', () => {
+    expect(entranceAnimation({ type: 'heading', animation: 'slide-up' })).toBe('slide-up')
+    expect(entranceAnimation({ type: 'heading', animation: 'spin' })).toBeNull()
+    expect(entranceAnimation({ type: 'heading', animation: null })).toBeNull()
+    expect(entranceAnimation({ type: 'heading' })).toBeNull()
+    expect(entranceAnimation({ type: 'footer', animation: 'fade-in' })).toBeNull()
   })
 })
 

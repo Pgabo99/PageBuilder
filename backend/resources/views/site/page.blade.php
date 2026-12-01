@@ -47,6 +47,15 @@
             .accordion details[open]::details-content { block-size: auto; }
         }
         @media (prefers-reduced-motion: reduce) { .accordion details::details-content { transition: none; } }
+        body { overflow-x: clip; }
+        .anim { animation: .5s ease-out both; }
+        .anim--fade-in { animation-name: pb-fade-in; } .anim--slide-up { animation-name: pb-slide-up; } .anim--slide-left { animation-name: pb-slide-left; } .anim--slide-right { animation-name: pb-slide-right; } .anim--scale-in { animation-name: pb-scale-in; }
+        @keyframes pb-fade-in { from { opacity: 0; } }
+        @keyframes pb-slide-up { from { opacity: 0; transform: translateY(1.5rem); } }
+        @keyframes pb-slide-left { from { opacity: 0; transform: translateX(1rem); } }
+        @keyframes pb-slide-right { from { opacity: 0; transform: translateX(-1rem); } }
+        @keyframes pb-scale-in { from { opacity: 0; transform: scale(.95); } }
+        @media (prefers-reduced-motion: reduce) { .anim { animation: none; } }
         .heading--small, .heading--medium, .heading--large, .heading--xlarge { line-height: 1.25; overflow-wrap: anywhere; }
         .heading--small { font-size: 1.25rem; }
         .heading--medium { font-size: 1.75rem; }
@@ -61,8 +70,8 @@
         .columns { --cols: 2; display: grid; grid-template-columns: repeat(auto-fit, minmax(max(14rem, calc((100% - (var(--cols) - 1) * 1.5rem) / var(--cols))), 1fr)); gap: 1.5rem; margin: 1rem 0; }
         .columns--3 { --cols: 3; }
         .column { min-width: 0; }
-        .column > :first-child { margin-top: 0; }
-        .column > :last-child { margin-bottom: 0; }
+        .column > :first-child, .column > .anim:first-child > :first-child { margin-top: 0; }
+        .column > :last-child, .column > .anim:last-child > :last-child { margin-bottom: 0; }
         .rich a { color: var(--primary); }
         .rich ul, .rich ol { padding-left: 1.5rem; }
         .rich { overflow-wrap: anywhere; }

@@ -82,6 +82,9 @@ class PageContentRules
     /** A lábléc telefonszáma: számjegyek, +, szóköz, zárójel, kötőjel és pont. */
     public const PHONE_PATTERN = '~^[0-9+()\-\s.]*[0-9][0-9+()\-\s.]*$~';
 
+    /** A tartalmi komponensek választható belépési animációi (a lábléc kizárva); az üres érték: nincs animáció. */
+    public const ANIMATIONS = ['fade-in', 'slide-up', 'slide-left', 'slide-right', 'scale-in'];
+
     /** Az oszlopkonténer oszlopszáma és az oszloponkénti komponensek legnagyobb száma. */
     public const MIN_COLUMNS = 2;
 
@@ -130,6 +133,10 @@ class PageContentRules
 
         foreach (self::fields($type, $prefix) as $field => $fieldRules) {
             $rules["$prefix.$field"] = $fieldRules;
+        }
+
+        if ($type !== 'footer' && in_array($type, self::TYPES, true)) {
+            $rules["$prefix.animation"] = ['nullable', 'string', Rule::in(self::ANIMATIONS)];
         }
 
         if ($type === 'columns' && is_array($component['columns'] ?? null)) {

@@ -34,3 +34,4 @@ A beadandó után, igény szerint. A részletes, bővített terv a `docs/` több
 - Beállítási csoportok nyitott állapotának megőrzése a komponens összecsukása után (jelenleg újranyitáskor a csoportok alapállapotba állnak); a kártyák, lábléc, statisztika, közösségi és becsukható részek listaszerkesztői nem kapnak csoportot.
 - Publikálási előzménylista (több korábbi publikálás): az API jelenleg csak a legutóbbi állapotot adja; backend- és adatmodell-változtatást igényel.
 - Oszlopok: komponens áthelyezése oszlopok között és húzással (a #154-gyel együtt).
+- Belépési animáció görgetésre indítva (IntersectionObserver vagy `animation-timeline: view()`); CSP-kompatibilis, külső statikus fájl kell.
