@@ -79,6 +79,33 @@ class SiteRenderContext
         return array_slice(array_values(array_filter($items, 'is_array')), 0, PageContentRules::MAX_ACCORDION_ITEMS);
     }
 
+    /**
+     * Az accordion rész beágyazott komponensei futáskor is korlátozva: legfeljebb a megengedett elemszám, csak tömb
+     * elemek, konténer, másik csoport és lábléc nélkül (így a beágyazás egy szint marad).
+     *
+     * @param  array<string, mixed>  $item
+     * @return list<array<string, mixed>>
+     */
+    public function groupComponents(array $item): array
+    {
+        $components = is_array($item['components'] ?? null) ? $item['components'] : [];
+
+        return array_slice(array_values(array_filter(
+            $components,
+            fn ($child) => is_array($child) && ! in_array($child['type'] ?? null, ['columns', 'accordion', 'footer'], true),
+        )), 0, PageContentRules::MAX_GROUP_ITEMS);
+    }
+
+    /** Az exkluzív accordion csoportneve (egyszerre egy rész nyitva): csak biztonságos karakterekből, komponensenként egyedi. */
+    public function accordionGroupName(array $component): ?string
+    {
+        if (($component['exclusive'] ?? false) !== true) {
+            return null;
+        }
+
+        return 'acc-'.preg_replace('/[^A-Za-z0-9_-]/', '', (string) ($component['id'] ?? ''));
+    }
+
     /** A címsor szemantikus szintje 1–6 közé szorítva (a validáció a számot szövegként is elfogadja, ezért az egészre alakítás). */
     public function headingLevel(array $component): int
     {

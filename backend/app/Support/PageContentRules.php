@@ -89,6 +89,12 @@ class PageContentRules
 
     public const MAX_COLUMN_ITEMS = 20;
 
+    /** A csoport (accordion rész) beágyazott komponenseinek legnagyobb száma. */
+    public const MAX_GROUP_ITEMS = 20;
+
+    /** Csoportba csak egy szint tehető: konténer, másik csoport és lábléc nem. */
+    private const GROUP_EXCLUDED = ['columns', 'accordion', 'footer'];
+
     /** Oszlopba csak egy szint tehető: oszlopkonténer és lábléc nem (a lábléc az oldal végén áll). */
     private const NESTED_EXCLUDED = ['columns', 'footer'];
 
@@ -120,7 +126,7 @@ class PageContentRules
      * @param  list<string>  $types  az ezen a szinten engedélyezett típusok
      * @return array<string, array<int, mixed>>
      */
-    private static function componentRules(mixed $component, string $prefix, array $types): array
+    private static function componentRules(mixed $component, string $prefix, array $types, bool $nested = false): array
     {
         $type = is_array($component) ? ($component['type'] ?? null) : null;
         $rules = [
@@ -133,10 +139,26 @@ class PageContentRules
         }
 
         if ($type === 'columns' && is_array($component['columns'] ?? null)) {
-            $nested = array_values(array_diff(self::TYPES, self::NESTED_EXCLUDED));
+            $nestedTypes = array_values(array_diff(self::TYPES, self::NESTED_EXCLUDED));
             foreach ($component['columns'] as $column => $data) {
                 foreach (is_array($data) && is_array($data['items'] ?? null) ? $data['items'] : [] as $item => $child) {
-                    $rules += self::componentRules($child, "$prefix.columns.$column.items.$item", $nested);
+                    $rules += self::componentRules($child, "$prefix.columns.$column.items.$item", $nestedTypes, true);
+                }
+            }
+        }
+
+        if ($type === 'accordion' && is_array($component['items'] ?? null)) {
+            $groupTypes = array_values(array_diff(self::TYPES, self::GROUP_EXCLUDED));
+            foreach ($component['items'] as $index => $data) {
+                $children = is_array($data) && is_array($data['components'] ?? null) ? $data['components'] : [];
+                if ($nested && $children !== []) {
+                    // Oszlopba ágyazott csoportba komponens nem kerülhet (egy beágyazási szint).
+                    $rules["$prefix.items.$index.components"] = ['prohibited'];
+
+                    continue;
+                }
+                foreach ($children as $child => $item) {
+                    $rules += self::componentRules($item, "$prefix.items.$index.components.$child", $groupTypes, true);
                 }
             }
         }
@@ -153,10 +175,13 @@ class PageContentRules
             foreach (is_array($component) && is_array($component['columns'] ?? null) ? $component['columns'] : [] as $column) {
                 $count += is_array($column) && is_array($column['items'] ?? null) ? count($column['items']) : 0;
             }
+            foreach (is_array($component) && is_array($component['items'] ?? null) ? $component['items'] : [] as $item) {
+                $count += is_array($item) && is_array($item['components'] ?? null) ? count($item['components']) : 0;
+            }
         }
 
         if ($count > self::MAX_COMPONENTS) {
-            $fail('Az oldalon legfeljebb '.self::MAX_COMPONENTS.' komponens lehet (az oszlopokban lévőkkel együtt).');
+            $fail('Az oldalon legfeljebb '.self::MAX_COMPONENTS.' komponens lehet (a beágyazottakkal együtt).');
         }
     }
 
@@ -234,6 +259,11 @@ class PageContentRules
                 'items.*.id' => ['required', 'string', 'max:64'],
                 'items.*.title' => ['required', 'string', 'max:150'],
                 'items.*.text' => ['required', 'string', 'max:2000'],
+                'items.*.icon' => ['nullable', 'string', Rule::in(Icons::names())],
+                'items.*.open' => ['nullable', 'boolean'],
+                // A beágyazott elemek a `componentRules()`-ban kapnak szabályt (egy szint, konténer, csoport és lábléc nélkül).
+                'items.*.components' => ['nullable', 'array', 'max:'.self::MAX_GROUP_ITEMS],
+                'exclusive' => ['nullable', 'boolean'],
             ],
             // Az oszlopok elemei a `componentRules()`-ban kapnak szabályt (egy szint, lábléc és konténer nélkül).
             'columns' => [
