@@ -160,3 +160,11 @@ Közös design tokenek CSS változókban; a vászon és a publikált kimenet azo
 
 - `AuthCard`: közös keret (márkajel-csempe, h1 cím, rövid bevezető, `footer` slot az átirányító linknek); az űrlapmezők, a hibák és a betöltésjelző a korábbi `FormField`/`useForm`/`AppLoader` maradnak, funkcionális változás nincs.
 - Mobilon (≤ 40 rem) a kártya a teljes szélességet és magasságot kitölti, keret és árnyék nélkül.
+
+### Oszlopkonténer
+
+- Az `columns` komponens 2–3 oszlopot tartalmaz, oszloponként legfeljebb 20 beágyazott komponenssel; oszlopba konténer és lábléc nem tehető (egy beágyazási szint, a szerver is ellenőrzi). Az oldal 100 komponenses korlátja a beágyazottakkal együtt érvényes.
+- `ColumnsEditor`: az oszlopszám csökkentésekor az elhagyott oszlopok elemei az utolsó megmaradó oszlopba kerülnek (nem vesznek el). A beágyazott elemek a közös `ComponentEditor`-ral (késleltetett importtal a körkörös függés miatt), húzófogantyú nélkül, fel/le gombbal rendezhetők; oszlopok közti áthelyezés nincs (backlog).
+- Az aktív elem egyetlen azonosító: az oszlopkonténer nyitva marad, amíg az aktív elem ő maga vagy a beágyazott elemei egyike (`holdsComponent`); a beágyazott szerkesztők az `useEditorContext` kontextuson át kezelik az aktív elemet.
+- Az előnézet rekurzív (`PagePreview nested`), a publikálttal azonos rácson; kis képernyőn az oszlopok egymás alá törnek.
+
