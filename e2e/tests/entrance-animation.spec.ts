@@ -31,7 +31,7 @@ test('belépési animáció: beállítás, előnézet, publikált oldal és redu
   await openGroup(page, 'Animáció')
   await chooseOption(
     page.getByRole('combobox', { name: 'Belépési animáció (publikált oldalon)' }),
-    'Beúszás alulról',
+    'slide-up',
   )
 
   // Az előnézet a kijelölt elemen bemutatja az animációt.
