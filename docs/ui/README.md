@@ -25,3 +25,5 @@ U12 (publikálási panel): `u12-after/` – nyugalmi, publikált és részletek 
 U11 (üres állapotok, skeleton): `u11-after/` – üres webhelylista, oldallista és szerkesztő-oldal, skeleton (a késleltetett betöltés szimulált lassú hálózattal készült).
 
 U13 (bejelentkezés, regisztráció): `u13-after/` – login világos/sötét, regisztráció fókuszban, mobil (390 px).
+
+Oszlopkonténer (#173): `oszlopok/` – szerkesztő világos/sötét, beágyazott elem nyitva, előnézet mobilon (390 px, az oszlopok egymás alatt).

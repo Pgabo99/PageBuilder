@@ -11,6 +11,7 @@ import type {
   ButtonSize,
   ButtonStyle,
   CardItem,
+  ColumnsColumn,
   ComponentType,
   HeadingAlign,
   HeadingLevel,
@@ -25,6 +26,13 @@ export const MAX_CARDS = 6
 /** A becsukható részek megengedett száma (a backend `PageContentRules::MAX_ACCORDION_ITEMS`-ével azonos). */
 export const MIN_ACCORDION_ITEMS = 1
 export const MAX_ACCORDION_ITEMS = 20
+
+/** Az oszlopkonténer oszlopszáma és az oszloponkénti elemek száma (a backend `PageContentRules`-szal azonos). */
+export const MIN_COLUMNS = 2
+export const MAX_COLUMNS = 3
+export const MAX_COLUMN_ITEMS = 20
+/** Oszlopba csak egy szint tehető: oszlopkonténer és lábléc nem. */
+export const NESTED_EXCLUDED_TYPES: readonly string[] = ['columns', 'footer']
 
 /** A címsor választható szintjei, mérete és igazítása (a backend `PageContentRules` értékeivel azonos). */
 export const HEADING_LEVEL_OPTIONS: { value: HeadingLevel; label: string }[] = [
@@ -383,6 +391,7 @@ export const componentTypes: ComponentTypeInfo[] = [
   { type: 'heading', label: 'Címsor', icon: 'type', category: 'basic' },
   { type: 'text', label: 'Szöveg', icon: 'align-left', category: 'basic' },
   { type: 'button', label: 'Gomb', icon: 'mouse-pointer', category: 'basic' },
+  { type: 'columns', label: 'Oszlopok', icon: 'layout', category: 'layout' },
   { type: 'cards', label: 'Kártyák', icon: 'grid', category: 'layout' },
   { type: 'divider', label: 'Elválasztó', icon: 'minus', category: 'layout' },
   { type: 'spacer', label: 'Térköz', icon: 'maximize-2', category: 'layout' },
@@ -434,6 +443,25 @@ export function createAccordionItem(): AccordionItem {
   return { id: newId(), title: 'Új rész', text: 'Új tartalom' }
 }
 
+/** Az azonosítójú komponens ez, vagy (oszlopkonténernél) a beágyazott elemei közt van: a konténer nyitva marad. */
+export function holdsComponent(component: PageComponent, id: string | null): boolean {
+  if (id === null) return false
+  if (component.id === id) return true
+  return (
+    component.type === 'columns' &&
+    component.columns.some((column) => column.items.some((item) => item.id === id))
+  )
+}
+
+/** Új, üres oszlop. */
+export function createColumn(): ColumnsColumn {
+  return { id: newId(), items: [] }
+}
+
+/** Az oszlopba tehető komponenstípusok (a konténer és a lábléc kizárva). */
+export const nestedComponentTypes = (): ComponentTypeInfo[] =>
+  componentTypes.filter((item) => !NESTED_EXCLUDED_TYPES.includes(item.type))
+
 /** Új komponens értelmes alapértékekkel (a szerver üres szöveget nem fogad el). */
 export function createComponent(type: ComponentType): PageComponent {
   const id = newId()
@@ -462,6 +490,8 @@ export function createComponent(type: ComponentType): PageComponent {
       return { id, type, items: [createSocial()] }
     case 'footer':
       return { id, type, copyright: '© Weboldal', links: [] }
+    case 'columns':
+      return { id, type, columns: [createColumn(), createColumn()] }
   }
 }
 
@@ -491,6 +521,10 @@ function summarySource(component: PageComponent): string {
       return component.title || component.text
     case 'footer':
       return component.copyright || 'Lábléc'
+    case 'columns': {
+      const count = component.columns.reduce((sum, column) => sum + column.items.length, 0)
+      return `${component.columns.length} oszlop, ${count} elem`
+    }
     case 'social': {
       const first = SOCIAL_PLATFORMS.find((item) => item.value === component.items[0]?.platform)
       return `${component.items.length} hivatkozás${first ? `: ${first.label}` : ''}`
@@ -567,6 +601,16 @@ export function cloneComponent(component: PageComponent): PageComponent {
       ...component,
       id: newId(),
       items: component.items.map((item) => ({ ...item, id: newId() })),
+    }
+  }
+  if (component.type === 'columns') {
+    return {
+      ...component,
+      id: newId(),
+      columns: component.columns.map((column) => ({
+        id: newId(),
+        items: column.items.map(cloneComponent),
+      })),
     }
   }
   return { ...component, id: newId() }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, provide, ref } from 'vue'
 import { onBeforeRouteLeave, useRoute } from 'vue-router'
 
 import { errorMessage, ValidationError } from '@/api/client'
@@ -16,6 +16,7 @@ import PagePreview from '@/components/PagePreview.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import StatusBlock from '@/components/StatusBlock.vue'
 import { useConfirm } from '@/composables/useConfirm'
+import { editorContextKey } from '@/composables/useEditorContext'
 import { useToast } from '@/composables/useToast'
 import type { ComponentType, Page, PageComponent, Website } from '@/types/content'
 import {
@@ -24,6 +25,7 @@ import {
   componentTypes,
   createComponent,
   dropSlot,
+  holdsComponent,
   moveItem,
   pageTargets,
   slotTarget,
@@ -139,15 +141,37 @@ function onPreviewSelect(id: string): void {
   void activate(id)
 }
 
-function toggleActive(id: string): void {
-  activeId.value = activeId.value === id ? null : id
+function toggleActive(id: string, parentId?: string): void {
+  activeId.value = activeId.value === id ? (parentId ?? null) : id
 }
+
+// Az oszlopkonténer nyitva van, amíg az aktív elem ő maga vagy a beágyazott elemei egyike.
+function toggleComponent(component: PageComponent): void {
+  activeId.value = holdsComponent(component, activeId.value) ? null : component.id
+}
+
+// A beágyazott (oszlopokban lévő) szerkesztők az aktív elemet a közös kontextuson át kezelik.
+provide(editorContextKey, {
+  activeId,
+  toggle: toggleActive,
+  activate: (id, focusField) => void activate(id, focusField),
+})
 
 // Az új vagy az előnézetből kijelölt elem a nézetben marad; az új elem első mezője fókuszt kap.
 async function activate(id: string, focusField = false): Promise<void> {
   activeId.value = id
   await nextTick()
-  const item = listEl.value?.querySelector<HTMLElement>(`[data-component-id="${CSS.escape(id)}"]`)
+  const key = CSS.escape(id)
+  const find = () =>
+    listEl.value?.querySelector<HTMLElement>(
+      `[data-component-id="${key}"], [data-nested-component-id="${key}"]`,
+    )
+  let item = find()
+  // A beágyazott szerkesztő első megjelenésekor késleltetve töltődik be: néhány körben újrapróbáljuk.
+  for (let tries = 0; !item && tries < 3; tries++) {
+    await new Promise((resolve) => setTimeout(resolve))
+    item = find()
+  }
   item?.scrollIntoView?.({ block: 'nearest' })
   if (focusField) item?.querySelector<HTMLElement>('input, textarea, select')?.focus()
 }
@@ -409,9 +433,9 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnBeforeUnloa
                   :errors="componentErrors(index)"
                   :first="index === 0"
                   :last="index === form.content.length - 1"
-                  :active="component.id === activeId"
+                  :active="holdsComponent(component, activeId)"
                   :targets="targets"
-                  @toggle="toggleActive(component.id)"
+                  @toggle="toggleComponent(component)"
                   @up="move(index, index - 1)"
                   @down="move(index, index + 1)"
                   @duplicate="duplicate(index)"
