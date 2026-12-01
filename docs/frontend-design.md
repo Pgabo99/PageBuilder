@@ -155,3 +155,8 @@ Közös design tokenek CSS változókban; a vászon és a publikált kimenet azo
 - `EmptyState`: ikon-csempe, cím, rövid leírás és a fő művelet (slot); a `StatusBlock` `empty-title`/`empty-text`/`empty-icon` propokkal és `empty-action` slottal használja. A műveletgomb szövege eltér a fejléc gombjától („Első webhely létrehozása” vs. „Új webhely”), így a szelektorok nem ütköznek.
 - `SkeletonList`: a `StatusBlock` `skeleton="list|cards"` propja kapcsolja be (webhelylista, oldallista); a szöveges állapot (`role="status"`) azonnal jelen van, a váz a `useDelayedFlag` késleltetése után jelenik meg (nincs villogás), reduced-motion alatt nem animált. A szerkesztő betöltése a közös `AppLoader`-t használja.
 - Az üres szerkesztő-oldal ugyanezt az `EmptyState`-et mutatja; az ikon a `type` készletből jön (`icon-kind`).
+
+### Bejelentkezés és regisztráció
+
+- `AuthCard`: közös keret (márkajel-csempe, h1 cím, rövid bevezető, `footer` slot az átirányító linknek); az űrlapmezők, a hibák és a betöltésjelző a korábbi `FormField`/`useForm`/`AppLoader` maradnak, funkcionális változás nincs.
+- Mobilon (≤ 40 rem) a kártya a teljes szélességet és magasságot kitölti, keret és árnyék nélkül.

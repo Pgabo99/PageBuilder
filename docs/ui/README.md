@@ -23,3 +23,5 @@ Az U7 „előtte” állapota: unicode fogantyú (⠿), halvány elem és szagga
 U12 (publikálási panel): `u12-after/` – nyugalmi, publikált és részletek nyitva (világos/sötét).
 
 U11 (üres állapotok, skeleton): `u11-after/` – üres webhelylista, oldallista és szerkesztő-oldal, skeleton (a késleltetett betöltés szimulált lassú hálózattal készült).
+
+U13 (bejelentkezés, regisztráció): `u13-after/` – login világos/sötét, regisztráció fókuszban, mobil (390 px).
