@@ -35,7 +35,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: nginx
-          image: ghcr.io/pgabo99/pagebuilder-nginx:2d07a3e1ac77b05ad90445171071b959fdf13a07
+          image: ghcr.io/pgabo99/pagebuilder-nginx:e0a89195ca4fcce49414a0d719860969ed5f8168
           ports:
             - name: http
               containerPort: 8080
