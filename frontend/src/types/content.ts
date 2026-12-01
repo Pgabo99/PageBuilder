@@ -30,9 +30,13 @@ export type HeadingSize = 'small' | 'medium' | 'large' | 'xlarge'
 export type HeadingAlign = 'left' | 'center' | 'right'
 export type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6
 
+/** A publikált oldalon oldalbetöltéskor lejátszott belépési animáció (a lábléc kivételével minden komponensen); üres: nincs. */
+export type EntranceAnimation = 'fade-in' | 'slide-up' | 'slide-left' | 'slide-right' | 'scale-in'
+
 export interface HeadingComponent {
   id: string
   type: 'heading'
+  animation?: EntranceAnimation | null
   text: string
   /** Szemantikus szint (a dokumentumszerkezet), a megjelenéstől függetlenül. */
   level: HeadingLevel
@@ -48,6 +52,7 @@ export type TextFormat = 'markdown'
 export interface TextComponent {
   id: string
   type: 'text'
+  animation?: EntranceAnimation | null
   text: string
   format?: TextFormat | null
 }
@@ -61,6 +66,7 @@ export type ButtonRadius = 'none' | 'small' | 'medium' | 'full'
 export interface ButtonComponent {
   id: string
   type: 'button'
+  animation?: EntranceAnimation | null
   label: string
   url: string
   style?: ButtonStyle | null
@@ -96,6 +102,7 @@ export interface CardsLayout {
 export interface CardsComponent extends CardsLayout {
   id: string
   type: 'cards'
+  animation?: EntranceAnimation | null
   cards: CardItem[]
 }
 
@@ -110,6 +117,7 @@ export interface AccordionItem {
 export interface DividerComponent {
   id: string
   type: 'divider'
+  animation?: EntranceAnimation | null
   thickness?: 'thin' | 'medium' | 'thick' | null
   style?: 'solid' | 'dashed' | 'dotted' | null
   color?: 'border' | 'text' | 'accent' | null
@@ -119,6 +127,7 @@ export interface DividerComponent {
 export interface SpacerComponent {
   id: string
   type: 'spacer'
+  animation?: EntranceAnimation | null
   height: number
 }
 
@@ -128,6 +137,7 @@ export type AlertVariant = 'info' | 'success' | 'warning' | 'error'
 export interface AlertComponent {
   id: string
   type: 'alert'
+  animation?: EntranceAnimation | null
   variant: AlertVariant
   title?: string | null
   text: string
@@ -138,6 +148,7 @@ export interface AlertComponent {
 export interface QuoteComponent {
   id: string
   type: 'quote'
+  animation?: EntranceAnimation | null
   text: string
   author?: string | null
   source?: string | null
@@ -157,6 +168,7 @@ export interface StatItem {
 export interface StatsComponent {
   id: string
   type: 'stats'
+  animation?: EntranceAnimation | null
   items: StatItem[]
 }
 
@@ -173,6 +185,7 @@ export interface SocialItem {
 export interface SocialComponent {
   id: string
   type: 'social'
+  animation?: EntranceAnimation | null
   items: SocialItem[]
 }
 
@@ -197,6 +210,7 @@ export interface FooterComponent {
 export interface AccordionComponent {
   id: string
   type: 'accordion'
+  animation?: EntranceAnimation | null
   items: AccordionItem[]
 }
 
@@ -209,6 +223,7 @@ export interface ColumnsColumn {
 export interface ColumnsComponent {
   id: string
   type: 'columns'
+  animation?: EntranceAnimation | null
   columns: ColumnsColumn[]
 }
 

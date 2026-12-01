@@ -612,6 +612,75 @@ describe('tartalom validálása', function () {
     });
 });
 
+describe('belépési animáció validálása', function () {
+    function postAnimated($test, array $component)
+    {
+        return $test->actingAs($test->user)->postJson("/api/v1/websites/{$test->website->id}/pages", [
+            'title' => 'X', 'slug' => 'x'.uniqid(), 'content' => [$component],
+        ]);
+    }
+
+    it('mind az öt animáció elfogadott, és tárolódik', function (string $animation) {
+        postAnimated($this, ['id' => 'h', 'type' => 'heading', 'text' => 'Cím', 'level' => 2, 'animation' => $animation])
+            ->assertCreated();
+
+        expect(Page::first()->content[0]['animation'])->toBe($animation);
+    })->with(['fade-in', 'slide-up', 'slide-left', 'slide-right', 'scale-in']);
+
+    it('a nincs animáció (hiányzó vagy null) érvényes', function () {
+        postAnimated($this, ['id' => 'h', 'type' => 'heading', 'text' => 'Cím', 'level' => 2])->assertCreated();
+        postAnimated($this, ['id' => 'h', 'type' => 'heading', 'text' => 'Cím', 'level' => 2, 'animation' => null])->assertCreated();
+    });
+
+    it('az üres animáció (JSON-ban üres szöveg) nincs animációként érvényes', function () {
+        postAnimated($this, ['id' => 'h', 'type' => 'heading', 'text' => 'Cím', 'level' => 2, 'animation' => ''])->assertCreated();
+
+        expect(Page::first()->content[0]['animation'] ?? null)->toBeNull();
+    });
+
+    it('ismeretlen animációt elutasít', function () {
+        postAnimated($this, ['id' => 'h', 'type' => 'heading', 'text' => 'Cím', 'level' => 2, 'animation' => 'spin'])
+            ->assertUnprocessable()->assertJsonValidationErrors('content.0.animation');
+    });
+
+    it('minden tartalmi típuson választható, a láblécen nem tárolódik', function () {
+        $types = [
+            ['id' => 'a', 'type' => 'text', 'text' => 'T'],
+            ['id' => 'b', 'type' => 'button', 'label' => 'G', 'url' => '/x'],
+            ['id' => 'c', 'type' => 'divider'],
+            ['id' => 'd', 'type' => 'spacer', 'height' => 2],
+            ['id' => 'e', 'type' => 'alert', 'variant' => 'info', 'text' => 'Ér'],
+            ['id' => 'f', 'type' => 'quote', 'text' => 'Id'],
+        ];
+        foreach ($types as $component) {
+            postAnimated($this, [...$component, 'animation' => 'fade-in'])->assertCreated();
+        }
+
+        postAnimated($this, ['id' => 'f', 'type' => 'footer', 'copyright' => '© X', 'animation' => 'fade-in'])->assertCreated();
+        expect(Page::latest('id')->first()->content[0])->not->toHaveKey('animation');
+    });
+
+    it('az oszlopba ágyazott komponensen és a konténeren is érvényes', function () {
+        postAnimated($this, [
+            'id' => 'cols', 'type' => 'columns', 'animation' => 'slide-up', 'columns' => [
+                ['id' => 'k1', 'items' => [['id' => 'h', 'type' => 'heading', 'text' => 'Cím', 'level' => 2, 'animation' => 'scale-in']]],
+                ['id' => 'k2', 'items' => []],
+            ],
+        ])->assertCreated();
+
+        $stored = Page::first()->content[0];
+        expect($stored['animation'])->toBe('slide-up')
+            ->and($stored['columns'][0]['items'][0]['animation'])->toBe('scale-in');
+
+        postAnimated($this, [
+            'id' => 'cols', 'type' => 'columns', 'columns' => [
+                ['id' => 'k1', 'items' => [['id' => 'h', 'type' => 'heading', 'text' => 'Cím', 'level' => 2, 'animation' => 'x']]],
+                ['id' => 'k2', 'items' => []],
+            ],
+        ])->assertUnprocessable()->assertJsonValidationErrors('content.0.columns.0.items.0.animation');
+    });
+});
+
 describe('oszlopkonténer validálása', function () {
     function columnsComponent(array $columns): array
     {

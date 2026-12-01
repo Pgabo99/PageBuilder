@@ -168,3 +168,9 @@ Közös design tokenek CSS változókban; a vászon és a publikált kimenet azo
 - Az aktív elem egyetlen azonosító: az oszlopkonténer nyitva marad, amíg az aktív elem ő maga vagy a beágyazott elemei egyike (`holdsComponent`); a beágyazott szerkesztők az `useEditorContext` kontextuson át kezelik az aktív elemet.
 - Az előnézet rekurzív (`PagePreview nested`), a publikálttal azonos rácson; kis képernyőn az oszlopok egymás alá törnek.
 
+### Belépési animáció
+
+- Minden tartalmi komponensen (a lábléc kivételével, az oszlopba ágyazottakon és a konténeren is) választható az `animation` mező: `fade-in`, `slide-up`, `slide-left`, `slide-right`, `scale-in`; hiánya vagy üres értéke: nincs animáció (a régi tartalom változatlan). A szerkesztőben az „Animáció” beállítási csoport adja.
+- A publikált oldalon oldalbetöltéskor, CSS-szel, JavaScript nélkül játszódik le (`transform`/`opacity`, helyfoglalás marad, nincs elrendezésugrás); csak animált komponens kap `<div class="anim anim--…">` burkolót, a renderer futáskor is szűri az értéket; `prefers-reduced-motion: reduce` mellett nincs animáció. A görgetésre indítás (IntersectionObserver) külön döntés (backlog).
+- Az előnézet a kijelölt elemen mutatja be (kijelöléskor és az érték váltásakor egyszer; a tokenek reduced-motion alatt 0 ms).
+

@@ -252,6 +252,16 @@ class SiteRenderContext
         return in_array($component['format'] ?? null, PageContentRules::TEXT_FORMATS, true);
     }
 
+    /** A komponens belépési animációja: csak engedélyezett érték (a lábléc kizárva), egyébként nincs animáció. */
+    public function animation(array $component): ?string
+    {
+        $animation = $component['animation'] ?? null;
+
+        return ($component['type'] ?? null) !== 'footer' && is_string($animation) && in_array($animation, PageContentRules::ANIMATIONS, true)
+            ? $animation
+            : null;
+    }
+
     /** Az értesítés típusa; ismeretlen vagy hibás érték esetén információ. */
     public function alertVariant(array $component): string
     {

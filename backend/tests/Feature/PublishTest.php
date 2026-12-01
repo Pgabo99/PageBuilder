@@ -1002,3 +1002,54 @@ describe('oszlopkonténer renderelése', function () {
             ->not->toContain('class="columns');
     });
 });
+
+describe('belépési animáció renderelése', function () {
+    it('a beállított animáció csak engedélyezett osztályként kerül a kimenetbe', function () {
+        $this->index->update(['content' => [
+            ['id' => 'a', 'type' => 'heading', 'text' => 'Cím', 'level' => 1, 'animation' => 'slide-up'],
+            ['id' => 'b', 'type' => 'text', 'text' => 'Szöveg', 'animation' => 'scale-in'],
+            ['id' => 'c', 'type' => 'text', 'text' => 'Hibás', 'animation' => '"><script>x</script>'],
+            ['id' => 'd', 'type' => 'text', 'text' => 'Üres', 'animation' => ''],
+            ['id' => 'e', 'type' => 'text', 'text' => 'Tömb', 'animation' => ['fade-in']],
+        ]]);
+
+        runJob($this->website);
+
+        $html = file_get_contents("{$this->dir}/proba/index.html");
+        expect($html)
+            ->toContain('<div class="anim anim--slide-up">')
+            ->toContain('<div class="anim anim--scale-in">')
+            ->not->toContain('<script>x')
+            ->and(substr_count($html, '<div class="anim '))->toBe(2);
+    });
+
+    it('animáció nélkül a komponensek HTML-je nem kap burkolót, a CSS-ben van reduced-motion szabály', function () {
+        runJob($this->website);
+
+        $html = file_get_contents("{$this->dir}/proba/index.html");
+        expect($html)
+            ->not->toContain('<div class="anim ')
+            ->toContain('<h1>Üdvözöllek</h1>')
+            ->toContain('@media (prefers-reduced-motion: reduce) { .anim { animation: none; } }')
+            ->not->toContain('<script');
+    });
+
+    it('a láblécre nem kerül animáció, az oszlopba ágyazott komponensre és a konténerre igen', function () {
+        $this->index->update(['content' => [
+            ['id' => 'cols', 'type' => 'columns', 'animation' => 'fade-in', 'columns' => [
+                ['id' => 'k1', 'items' => [['id' => 'h', 'type' => 'heading', 'text' => 'Bal', 'level' => 2, 'animation' => 'slide-left']]],
+                ['id' => 'k2', 'items' => []],
+            ]],
+            ['id' => 'f', 'type' => 'footer', 'copyright' => '© Teszt', 'animation' => 'fade-in'],
+        ]]);
+
+        runJob($this->website);
+
+        $html = file_get_contents("{$this->dir}/proba/index.html");
+        expect($html)
+            ->toContain('<div class="anim anim--fade-in">')
+            ->toContain('<div class="anim anim--slide-left">')
+            ->and(substr_count($html, '<div class="anim '))->toBe(2)
+            ->and(substr($html, strpos($html, '</main>')))->not->toContain('class="anim');
+    });
+});

@@ -826,6 +826,59 @@ describe('PagePreview', () => {
     expect(mount(PagePreview, { props: { components } }).attributes('aria-hidden')).toBe('true')
   })
 
+  describe('belépési animáció', () => {
+    const animated: PageComponent[] = [
+      { id: 'a', type: 'heading', text: 'Cím', level: 2, animation: 'slide-up' },
+      { id: 'b', type: 'text', text: 'Szöveg', animation: 'fade-in' },
+      { id: 'c', type: 'text', text: 'Hibás', animation: 'spin' as 'fade-in' },
+    ]
+
+    it('csak a kijelölt elemen mutatja be az animációt', () => {
+      const wrapper = mount(PagePreview, { props: { components: animated, activeId: 'a' } })
+
+      expect(wrapper.find('h2').attributes('data-animation')).toBe('slide-up')
+      expect(wrapper.findAll('[data-animation]')).toHaveLength(1)
+    })
+
+    it('az oszlopkonténeren és a beágyazott elemen is bemutatja az animációt', () => {
+      const wrapper = mount(PagePreview, {
+        props: {
+          components: [
+            {
+              id: 'cols',
+              type: 'columns',
+              animation: 'scale-in',
+              columns: [
+                {
+                  id: 'k1',
+                  items: [
+                    { id: 'h', type: 'heading', text: 'Bal', level: 2, animation: 'fade-in' },
+                  ],
+                },
+                { id: 'k2', items: [] },
+              ],
+            },
+          ],
+          activeId: 'cols',
+        },
+      })
+
+      expect(wrapper.find('.preview__columns').attributes('data-animation')).toBe('scale-in')
+      expect(wrapper.find('h2').attributes('data-animation')).toBeUndefined()
+    })
+
+    it('kijelölés nélkül és érvénytelen értéknél nincs animáció', () => {
+      expect(
+        mount(PagePreview, { props: { components: animated } }).findAll('[data-animation]'),
+      ).toHaveLength(0)
+      expect(
+        mount(PagePreview, { props: { components: animated, activeId: 'c' } }).findAll(
+          '[data-animation]',
+        ),
+      ).toHaveLength(0)
+    })
+  })
+
   describe('oszlopkonténer', () => {
     const columns = (...lists: PageComponent[][]): PageComponent => ({
       id: 'cols',

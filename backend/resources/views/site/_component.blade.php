@@ -1,4 +1,6 @@
 {{-- Egy komponens megjelenítése; az oszlopkonténer elemeire rekurzívan hívja magát (egy szint). --}}
+@php($animation = $site->animation($component))
+@if ($animation)<div class="anim anim--{{ $animation }}">@endif
 @switch($component['type'] ?? null)
     @case('heading')
         @php($level = $site->headingLevel($component))
@@ -123,3 +125,4 @@
         @endif
         @break
 @endswitch
+@if ($animation)</div>@endif
