@@ -105,6 +105,7 @@ const level = (value: number): number => Math.min(6, Math.max(1, Math.trunc(valu
           { 'preview__item--active': component.id === activeId },
         ]"
         :data-component-id="component.id"
+        :data-animation="shownAnimation(component)"
         @click.self="$emit('select', component.id)"
       >
         <PagePreview
@@ -898,14 +899,14 @@ const level = (value: number): number => Math.min(6, Math.max(1, Math.trunc(valu
 @keyframes preview-slide-left {
   from {
     opacity: 0;
-    transform: translateX(1.5rem);
+    transform: translateX(1rem);
   }
 }
 
 @keyframes preview-slide-right {
   from {
     opacity: 0;
-    transform: translateX(-1.5rem);
+    transform: translateX(-1rem);
   }
 }
 

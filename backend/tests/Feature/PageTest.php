@@ -632,6 +632,12 @@ describe('belépési animáció validálása', function () {
         postAnimated($this, ['id' => 'h', 'type' => 'heading', 'text' => 'Cím', 'level' => 2, 'animation' => null])->assertCreated();
     });
 
+    it('az üres animáció (JSON-ban üres szöveg) nincs animációként érvényes', function () {
+        postAnimated($this, ['id' => 'h', 'type' => 'heading', 'text' => 'Cím', 'level' => 2, 'animation' => ''])->assertCreated();
+
+        expect(Page::first()->content[0]['animation'] ?? null)->toBeNull();
+    });
+
     it('ismeretlen animációt elutasít', function () {
         postAnimated($this, ['id' => 'h', 'type' => 'heading', 'text' => 'Cím', 'level' => 2, 'animation' => 'spin'])
             ->assertUnprocessable()->assertJsonValidationErrors('content.0.animation');
