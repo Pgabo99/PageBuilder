@@ -3,6 +3,7 @@ import AppLoader from '@/components/AppLoader.vue'
 import { reactive } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+import AuthCard from '@/components/AuthCard.vue'
 import FormField from '@/components/FormField.vue'
 import { useForm } from '@/composables/useForm'
 import { useAuthStore } from '@/stores/auth'
@@ -23,8 +24,7 @@ async function onSubmit(): Promise<void> {
 </script>
 
 <template>
-  <main class="card">
-    <h1>Bejelentkezés</h1>
+  <AuthCard title="Bejelentkezés" lead="Üdv újra! Folytasd az oldalaid szerkesztését.">
     <form class="form" novalidate @submit.prevent="onSubmit">
       <p v-if="message" class="alert" role="alert">{{ message }}</p>
       <FormField
@@ -45,7 +45,9 @@ async function onSubmit(): Promise<void> {
         <AppLoader :loading="submitting" size="button" />
         {{ submitting ? 'Bejelentkezés…' : 'Bejelentkezés' }}
       </button>
-      <p class="muted">Nincs még fiókod? <RouterLink to="/register">Regisztráció</RouterLink></p>
     </form>
-  </main>
+    <template #footer>
+      Nincs még fiókod? <RouterLink to="/register">Regisztráció</RouterLink>
+    </template>
+  </AuthCard>
 </template>
