@@ -34,6 +34,7 @@ test('oszlopok: beágyazott komponensek, előnézet, publikálás és reszponzí
   await first.getByRole('button', { name: '+ Elem hozzáadása' }).click()
   await expect(picker.getByRole('button', { name: 'Oszlopok', exact: true })).toHaveCount(0)
   await expect(picker.getByRole('button', { name: 'Lábléc', exact: true })).toHaveCount(0)
+  // Újra kattintva a választó bezárul.
   await first.getByRole('button', { name: '+ Elem hozzáadása' }).click()
 
   // Az élő előnézet két oszlopot mutat a beágyazott tartalommal.

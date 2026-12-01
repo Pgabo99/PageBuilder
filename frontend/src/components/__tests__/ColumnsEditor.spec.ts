@@ -170,4 +170,27 @@ describe('ColumnsEditor', () => {
 
     expect(wrapper.text()).toContain('Hibás mező')
   })
+
+  it('az oszlopszám csökkentése elmarad, ha az elemek nem férnek el egy oszlopban', async () => {
+    const crowded = component()
+    crowded.columns[0]!.items = Array.from({ length: 15 }, (_, i) => ({
+      id: `a${i}`,
+      type: 'divider' as const,
+    }))
+    crowded.columns[1]!.items = Array.from({ length: 10 }, (_, i) => ({
+      id: `b${i}`,
+      type: 'divider' as const,
+    }))
+    crowded.columns.push({
+      id: 'k3',
+      items: Array.from({ length: 11 }, (_, i) => ({ id: `c${i}`, type: 'divider' as const })),
+    })
+    const { wrapper } = await mountEditor(crowded)
+
+    wrapper.findComponent({ name: 'SelectField' }).vm.$emit('update:modelValue', 2)
+    await flushPromises()
+
+    expect(model(wrapper).columns).toHaveLength(3)
+    expect(wrapper.text()).toContain('nem férnek el egy oszlopban')
+  })
 })

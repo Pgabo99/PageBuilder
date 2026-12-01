@@ -162,9 +162,16 @@ async function activate(id: string, focusField = false): Promise<void> {
   activeId.value = id
   await nextTick()
   const key = CSS.escape(id)
-  const item = listEl.value?.querySelector<HTMLElement>(
-    `[data-component-id="${key}"], [data-nested-component-id="${key}"]`,
-  )
+  const find = () =>
+    listEl.value?.querySelector<HTMLElement>(
+      `[data-component-id="${key}"], [data-nested-component-id="${key}"]`,
+    )
+  let item = find()
+  // A beágyazott szerkesztő első megjelenésekor késleltetve töltődik be: néhány körben újrapróbáljuk.
+  for (let tries = 0; !item && tries < 3; tries++) {
+    await new Promise((resolve) => setTimeout(resolve))
+    item = find()
+  }
   item?.scrollIntoView?.({ block: 'nearest' })
   if (focusField) item?.querySelector<HTMLElement>('input, textarea, select')?.focus()
 }

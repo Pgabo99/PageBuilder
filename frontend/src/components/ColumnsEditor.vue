@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineAsyncComponent } from 'vue'
+import { defineAsyncComponent, ref } from 'vue'
 
 import ComponentPicker from '@/components/ComponentPicker.vue'
 import SelectField from '@/components/SelectField.vue'
@@ -33,14 +33,23 @@ const COLUMN_OPTIONS = Array.from({ length: MAX_COLUMNS - MIN_COLUMNS + 1 }, (_,
 })
 const nestedTypes = nestedComponentTypes()
 
-// Az oszlopszám csökkentésekor az elhagyott oszlopok elemei az utolsó megmaradó oszlopba kerülnek (nem vesznek el).
+const countError = ref<string | null>(null)
+
+// Az oszlopszám csökkentésekor az elhagyott oszlopok elemei az utolsó megmaradó oszlopba kerülnek (nem vesznek el);
+// ha így nem férnének el egy oszlopban, a módosítás elmarad, és a hiba jelzi az okot.
 function setColumnCount(count: number): void {
   const columns = [...model.value.columns]
+  countError.value = null
   while (columns.length < count) columns.push(createColumn())
   if (columns.length > count) {
     const removed = columns.splice(count)
     const last = columns[count - 1]!
-    columns[count - 1] = { ...last, items: [...last.items, ...removed.flatMap((c) => c.items)] }
+    const items = [...last.items, ...removed.flatMap((c) => c.items)]
+    if (items.length > MAX_COLUMN_ITEMS) {
+      countError.value = `Az elemek nem férnek el egy oszlopban (legfeljebb ${MAX_COLUMN_ITEMS}): előbb töröld vagy helyezd át őket.`
+      return
+    }
+    columns[count - 1] = { ...last, items }
   }
   model.value = { ...model.value, columns }
 }
@@ -92,7 +101,7 @@ function itemErrors(column: number, index: number): Record<string, string[]> {
       :model-value="model.columns.length"
       label="Oszlopok száma"
       :options="COLUMN_OPTIONS"
-      :error="errors.columns"
+      :error="countError ? [countError] : errors.columns"
       @update:model-value="setColumnCount(Number($event))"
     />
     <section

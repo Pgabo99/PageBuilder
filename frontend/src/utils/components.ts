@@ -24,14 +24,15 @@ export const MIN_CARDS = 1
 export const MAX_CARDS = 6
 
 /** A becsukható részek megengedett száma (a backend `PageContentRules::MAX_ACCORDION_ITEMS`-ével azonos). */
+export const MIN_ACCORDION_ITEMS = 1
+export const MAX_ACCORDION_ITEMS = 20
+
+/** Az oszlopkonténer oszlopszáma és az oszloponkénti elemek száma (a backend `PageContentRules`-szal azonos). */
 export const MIN_COLUMNS = 2
 export const MAX_COLUMNS = 3
 export const MAX_COLUMN_ITEMS = 20
 /** Oszlopba csak egy szint tehető: oszlopkonténer és lábléc nem. */
 export const NESTED_EXCLUDED_TYPES: readonly string[] = ['columns', 'footer']
-
-export const MIN_ACCORDION_ITEMS = 1
-export const MAX_ACCORDION_ITEMS = 20
 
 /** A címsor választható szintjei, mérete és igazítása (a backend `PageContentRules` értékeivel azonos). */
 export const HEADING_LEVEL_OPTIONS: { value: HeadingLevel; label: string }[] = [
