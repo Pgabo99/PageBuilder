@@ -1074,6 +1074,16 @@ describe('accordion csoportok renderelése', function () {
             ->not->toContain('a b<c');
     });
 
+    it('használhatatlan azonosítónál az exkluzív mód csoportnév nélkül marad', function () {
+        $this->index->update(['content' => [
+            ['id' => 'é', 'type' => 'accordion', 'exclusive' => true, 'items' => [['id' => 'i', 'title' => 'K', 'text' => 'V']]],
+        ]]);
+
+        runJob($this->website);
+
+        expect(file_get_contents("{$this->dir}/proba/index.html"))->not->toContain('name="acc-');
+    });
+
     it('a beágyazott komponensek a részben jelennek meg, escape-elve és szűrve', function () {
         $this->index->update(['content' => [
             ['id' => 'a', 'type' => 'accordion', 'items' => [

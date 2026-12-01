@@ -103,7 +103,10 @@ class SiteRenderContext
             return null;
         }
 
-        return 'acc-'.preg_replace('/[^A-Za-z0-9_-]/', '', (string) ($component['id'] ?? ''));
+        $id = preg_replace('/[^A-Za-z0-9_-]/', '', (string) ($component['id'] ?? ''));
+
+        // Üres tisztított azonosítónál nincs csoportnév (különben több accordion osztozna rajta).
+        return $id === '' ? null : 'acc-'.$id;
     }
 
     /** A címsor szemantikus szintje 1–6 közé szorítva (a validáció a számot szövegként is elfogadja, ezért az egészre alakítás). */
