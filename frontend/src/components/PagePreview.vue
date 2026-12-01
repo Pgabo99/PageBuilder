@@ -914,6 +914,7 @@ const level = (value: number): number => Math.min(6, Math.max(1, Math.trunc(valu
     opacity: 0;
     transform: scale(0.95);
   }
+}
 
 /* Oszlopok: ugyanaz a rács, mint a publikált oldalon; kis képernyőn egymás alá törnek. */
 .preview__columns {
