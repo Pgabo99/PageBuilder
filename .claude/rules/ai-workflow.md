@@ -33,6 +33,7 @@ MVP-beadandó: minden követelményhez a legegyszerűbb működő megoldás ([ro
 2. Frissített `main`-ről új branch: `<típus>/<issue-szám>-<rövid-leírás>` (típus: `feature`, `fix`, `docs`, `chore`; pl. `feature/12-vue-init`). Egy branch egy issue.
 3. Implementáció.
 4. Automatizált tesztek futtatása (valós eredménnyel).
+   Merge-ütközés kézi feloldása vagy a `main` beolvasztása után kötelező a frontend `npm run build` és egy célzott E2E is (a Vitest és a lint nem fordítja a Vue CSS-t; elveszett kapcsos zárójel csak itt bukik ki), valamint a spec-fájlok `describe`-záróinak ellenőrzése.
 5. Gyors kódellenőrzés (`/code-review`); a kétirányú `/mattpocock-skills:code-review` és a `/security-review` csak nagyobb vagy biztonsági szempontból kockázatos változtatásnál. A talált hibák javítása.
 6. Atomi commitok menet közben, magyar üzenettel: egy commit egy logikailag összetartozó módosítás; független módosítás nem kerül egy commitba, összetartozó nem darabolódik mesterségesen.
 7. Push.
