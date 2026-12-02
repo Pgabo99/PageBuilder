@@ -15,7 +15,6 @@ A beadandó után, igény szerint. A részletes, bővített terv a `docs/` több
 - Saját domain és aldomaines címzés
 
 - A 419-es CSRF-újrapróbálás böngészős ellenőrzése (jelenleg csak unit teszt fedi)
-- Magyar nyelvű backend-validációs üzenetek (a Laravel nyelve `en`)
 
 ## DevOps
 
