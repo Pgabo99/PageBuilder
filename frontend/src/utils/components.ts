@@ -444,6 +444,15 @@ export function createAccordionItem(): AccordionItem {
   return { id: newId(), title: 'Új rész', text: 'Új tartalom' }
 }
 
+/** A csoport (accordion rész) beágyazott komponenseinek legnagyobb száma. */
+export const MAX_GROUP_ITEMS = 20
+/** Csoportba csak egy szint tehető: konténer, másik csoport és lábléc nem. */
+export const GROUP_EXCLUDED_TYPES: readonly string[] = ['columns', 'accordion', 'footer']
+
+/** A csoportba tehető komponenstípusok. */
+export const groupComponentTypes = (): ComponentTypeInfo[] =>
+  componentTypes.filter((item) => !GROUP_EXCLUDED_TYPES.includes(item.type))
+
 /** A belépési animációk (a backend `PageContentRules::ANIMATIONS`-szal azonos készlet). */
 export const ENTRANCE_ANIMATIONS: { value: EntranceAnimation; label: string }[] = [
   { value: 'fade-in', label: 'Áttűnés' },
@@ -619,7 +628,11 @@ export function cloneComponent(component: PageComponent): PageComponent {
     return {
       ...component,
       id: newId(),
-      items: component.items.map((item) => ({ ...item, id: newId() })),
+      items: component.items.map((item) => ({
+        ...item,
+        id: newId(),
+        components: item.components?.map(cloneComponent) ?? item.components,
+      })),
     }
   }
   if (component.type === 'columns') {

@@ -4,6 +4,7 @@ import { brandIconNames, findTypeIcon, iconNames } from '../icons'
 
 import {
   cloneComponent,
+  groupComponentTypes,
   ENTRANCE_ANIMATIONS,
   entranceAnimation,
   holdsComponent,
@@ -557,5 +558,30 @@ describe('holdsComponent', () => {
     expect(holdsComponent(columns, 'other')).toBe(false)
     expect(holdsComponent(columns, null)).toBe(false)
     expect(holdsComponent({ id: 'x', type: 'divider' }, 'child')).toBe(false)
+  })
+})
+
+describe('accordion csoportok segédek', () => {
+  it('a csoportba tehető típusok közt nincs konténer, accordion és lábléc', () => {
+    const types = groupComponentTypes().map((item) => item.type)
+
+    expect(types).toContain('text')
+    expect(types).not.toContain('columns')
+    expect(types).not.toContain('accordion')
+    expect(types).not.toContain('footer')
+  })
+
+  it('a másolat a beágyazott komponenseket is mélyen másolja, új azonosítókkal', () => {
+    const original = createComponent('accordion')
+    if (original.type !== 'accordion') return
+    original.items[0]!.components = [{ id: 'h', type: 'heading', text: 'Cím', level: 2 }]
+
+    const copy = cloneComponent(original)
+    if (copy.type !== 'accordion') return
+
+    expect(copy.items[0]!.id).not.toBe(original.items[0]!.id)
+    expect(copy.items[0]!.components![0]!.id).not.toBe('h')
+    copy.items[0]!.components!.push({ id: 'x', type: 'divider' })
+    expect(original.items[0]!.components).toHaveLength(1)
   })
 })

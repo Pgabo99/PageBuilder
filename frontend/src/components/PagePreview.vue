@@ -18,14 +18,23 @@ import {
   spacerHeight,
   MAX_ACCORDION_ITEMS,
   MAX_CARDS,
+  GROUP_EXCLUDED_TYPES,
   MAX_COLUMN_ITEMS,
   MAX_COLUMNS,
+  MAX_GROUP_ITEMS,
   NESTED_EXCLUDED_TYPES,
   MAX_SOCIAL,
   MAX_STATS,
 } from '@/utils/components'
 import { findBrandIcon, findIcon } from '@/utils/icons'
-import type { ColumnsColumn, ColumnsComponent, FooterLink, PageComponent } from '@/types/content'
+import type {
+  AccordionComponent,
+  AccordionItem,
+  ColumnsColumn,
+  ColumnsComponent,
+  FooterLink,
+  PageComponent,
+} from '@/types/content'
 import { pageStyle, type PageTheme, type WebsitePalette } from '@/utils/themes'
 
 // Az előnézet a szerkesztett (akár mentetlen) tartalomból renderel, a publikált oldal megjelenésével.
@@ -72,6 +81,18 @@ const columnList = (component: ColumnsComponent): ColumnsColumn[] =>
         .filter((item) => !NESTED_EXCLUDED_TYPES.includes(item.type))
         .slice(0, MAX_COLUMN_ITEMS),
     }))
+
+// Mint a publikált oldalon: az exkluzív accordion részei közös, biztonságos nevet kapnak; a csoportban legfeljebb
+// a megengedett számú elem van, konténer, accordion és lábléc nélkül.
+const accordionName = (component: AccordionComponent): string | undefined => {
+  const id = component.id.replace(/[^A-Za-z0-9_-]/g, '')
+  return component.exclusive === true && id !== '' ? `acc-${id}` : undefined
+}
+
+const groupItems = (item: AccordionItem): PageComponent[] =>
+  (Array.isArray(item.components) ? item.components : [])
+    .filter((child) => !GROUP_EXCLUDED_TYPES.includes(child.type))
+    .slice(0, MAX_GROUP_ITEMS)
 
 const level = (value: number): number => Math.min(6, Math.max(1, Math.trunc(value) || 2))
 </script>
@@ -170,9 +191,25 @@ const level = (value: number): number => Math.min(6, Math.max(1, Math.trunc(valu
         :data-animation="shownAnimation(component)"
         @click="$emit('select', component.id)"
       >
-        <details v-for="item in component.items.slice(0, MAX_ACCORDION_ITEMS)" :key="item.id">
-          <summary tabindex="-1">{{ item.title }}</summary>
+        <details
+          v-for="item in component.items.slice(0, MAX_ACCORDION_ITEMS)"
+          :key="item.id"
+          :open="item.open === true"
+          :name="accordionName(component)"
+        >
+          <summary tabindex="-1">
+            <AppIcon v-if="item.icon" class="preview__icon" :name="item.icon" />{{ item.title }}
+          </summary>
           <p>{{ item.text }}</p>
+          <!-- A beágyazott elemre kattintás a beágyazott elemet jelöli ki, nem az accordiont. -->
+          <div v-if="!nested && groupItems(item).length" class="preview__group" @click.stop>
+            <PagePreview
+              nested
+              :components="groupItems(item)"
+              :active-id="activeId"
+              @select="$emit('select', $event)"
+            />
+          </div>
         </details>
       </div>
       <footer
@@ -593,6 +630,14 @@ const level = (value: number): number => Math.min(6, Math.max(1, Math.trunc(valu
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 0.75rem;
+}
+
+.preview__accordion summary .preview__icon {
+  margin-right: 0.5rem;
+}
+
+.preview__group {
+  padding: 0 1rem 1rem;
 }
 
 .preview__accordion details + details {
