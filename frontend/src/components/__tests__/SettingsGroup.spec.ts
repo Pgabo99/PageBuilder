@@ -121,6 +121,29 @@ describe('SettingsGroup', () => {
       ).toBe('false')
     })
 
+    it('a tárolt zárt állapot ellenére a hibás mezőt tartalmazó csoport nyitva indul', () => {
+      const state = new Map<string, boolean>([['c1:Megjelenés', false]])
+      const Invalid = defineComponent({
+        setup() {
+          provide(editorContextKey, {
+            activeId: ref(null),
+            toggle: () => undefined,
+            activate: () => undefined,
+            groupState: state,
+          })
+          provide(
+            componentIdKey,
+            computed(() => 'c1'),
+          )
+          return () => h(SettingsGroup, { title: 'Megjelenés', invalid: true }, slots)
+        },
+      })
+
+      expect(mount(Invalid).find('.settings-group__toggle').attributes('aria-expanded')).toBe(
+        'true',
+      )
+    })
+
     it('kontextus (csoportállapot) nélkül a csoport helyi állapotú marad', async () => {
       const wrapper = mount(host(undefined, 'c1'))
       await wrapper.find('.settings-group__toggle').trigger('click')

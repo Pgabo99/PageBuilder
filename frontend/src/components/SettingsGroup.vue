@@ -22,9 +22,9 @@ const componentId = inject(componentIdKey, undefined)
 const key = (): string | null =>
   state && componentId?.value ? `${componentId.value}:${props.title}` : null
 
-const isOpen = ref(
-  (key() !== null ? state?.get(key()!) : undefined) ?? (props.open || props.invalid),
-)
+// A tárolt állapot az alapértelmezést írja felül, de a hibás mezőt tartalmazó csoport mindig nyitva indul.
+const stored = key() !== null ? state?.get(key()!) : undefined
+const isOpen = ref((stored ?? props.open) || props.invalid)
 
 watch(isOpen, (open) => {
   const stateKey = key()
