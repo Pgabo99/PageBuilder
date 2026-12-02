@@ -53,15 +53,17 @@ function setItems(column: number, items: PageComponent[]): void {
 
 // A többi oszlop az áthelyezési menühöz; a teli cél letiltott.
 function moveTargets(column: number): { id: string; label: string; disabled: boolean }[] {
-  return model.value.columns
-    .map((target, index) => ({
-      id: String(index),
-      label: `${index + 1}. oszlopba`,
-      disabled: target.items.length >= MAX_COLUMN_ITEMS,
-      index,
-    }))
-    .filter((target) => target.index !== column)
-    .map(({ id, label, disabled }) => ({ id, label, disabled }))
+  return model.value.columns.flatMap((target, index) =>
+    index === column
+      ? []
+      : [
+          {
+            id: String(index),
+            label: `${index + 1}. oszlopba`,
+            disabled: target.items.length >= MAX_COLUMN_ITEMS,
+          },
+        ],
+  )
 }
 
 // Az elem a cél oszlop végére kerül; azonosítója és állapota megmarad.
