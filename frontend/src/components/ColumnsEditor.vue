@@ -1,31 +1,23 @@
 <script setup lang="ts">
-import { defineAsyncComponent, ref } from 'vue'
+import { ref } from 'vue'
 
-import ComponentPicker from '@/components/ComponentPicker.vue'
+import NestedComponentList from '@/components/NestedComponentList.vue'
 import SelectField from '@/components/SelectField.vue'
-import { useEditorContext } from '@/composables/useEditorContext'
-import type { ColumnsComponent, ComponentType, PageComponent } from '@/types/content'
+import type { ColumnsComponent, PageComponent } from '@/types/content'
 import {
-  cloneComponent,
   createColumn,
-  createComponent,
   MAX_COLUMN_ITEMS,
   MAX_COLUMNS,
   MIN_COLUMNS,
-  moveItem,
   nestedComponentTypes,
   type PageTarget,
 } from '@/utils/components'
 
-// Az oszlopkonténer szerkesztője: 2–3 oszlop, oszloponként beágyazott komponensek (egy szint). A beágyazott
-// szerkesztő a közös `ComponentEditor`; körkörös import miatt késleltetve töltődik be.
-// A hibák kulcsa a komponensen belüli út (`columns.0.items.1.text`).
-const ComponentEditor = defineAsyncComponent(() => import('@/components/ComponentEditor.vue'))
-
+// Az oszlopkonténer szerkesztője: 2–3 oszlop, oszloponként beágyazott komponensek (egy szint) a közös
+// `NestedComponentList`-tel. A hibák kulcsa a komponensen belüli út (`columns.0.items.1.text`).
 const props = defineProps<{ errors: Record<string, string[]>; targets?: PageTarget[] }>()
 
 const model = defineModel<ColumnsComponent>({ required: true })
-const editor = useEditorContext()
 
 const COLUMN_OPTIONS = Array.from({ length: MAX_COLUMNS - MIN_COLUMNS + 1 }, (_, index) => {
   const value = MIN_COLUMNS + index
@@ -59,34 +51,9 @@ function setItems(column: number, items: PageComponent[]): void {
   model.value = { ...model.value, columns }
 }
 
-function addItem(column: number, type: ComponentType): void {
-  const item = createComponent(type)
-  setItems(column, [...model.value.columns[column]!.items, item])
-  editor.activate(item.id, true)
-}
-
-function duplicateItem(column: number, index: number): void {
-  const items = model.value.columns[column]!.items
-  const copy = cloneComponent(items[index]!)
-  setItems(column, [...items.slice(0, index + 1), copy, ...items.slice(index + 1)])
-  editor.activate(copy.id, true)
-}
-
-function removeItem(column: number, index: number): void {
-  const items = model.value.columns[column]!.items
-  if (items[index]?.id === editor.activeId.value) editor.toggle(items[index]!.id, model.value.id)
-  setItems(
-    column,
-    items.filter((_, i) => i !== index),
-  )
-}
-
-function moveInColumn(column: number, from: number, to: number): void {
-  setItems(column, moveItem(model.value.columns[column]!.items, from, to))
-}
-
-function itemErrors(column: number, index: number): Record<string, string[]> {
-  const prefix = `columns.${column}.items.${index}.`
+// A szerver hibái `columns.<oszlop>.items.<index>.<mező>` kulccsal érkeznek: oszloponként szűrjük.
+function columnErrors(column: number): Record<string, string[]> {
+  const prefix = `columns.${column}.items.`
   return Object.fromEntries(
     Object.entries(props.errors)
       .filter(([key]) => key.startsWith(prefix))
@@ -111,44 +78,15 @@ function itemErrors(column: number, index: number): Record<string, string[]> {
       :aria-label="`${columnIndex + 1}. oszlop`"
     >
       <h3 class="columns-editor__title">{{ columnIndex + 1 }}. oszlop</h3>
-      <p v-if="column.items.length === 0" class="muted">Az oszlop még üres.</p>
-      <ul v-else class="columns-editor__list">
-        <li v-for="(item, index) in column.items" :key="item.id">
-          <ComponentEditor
-            :model-value="item"
-            nested
-            :errors="itemErrors(columnIndex, index)"
-            :first="index === 0"
-            :last="index === column.items.length - 1"
-            :active="item.id === editor.activeId.value"
-            :targets="targets"
-            @update:model-value="
-              setItems(
-                columnIndex,
-                column.items.map((c, i) => (i === index ? ($event as PageComponent) : c)),
-              )
-            "
-            @toggle="editor.toggle(item.id, model.id)"
-            @up="moveInColumn(columnIndex, index, index - 1)"
-            @down="moveInColumn(columnIndex, index, index + 1)"
-            @duplicate="duplicateItem(columnIndex, index)"
-            @remove="removeItem(columnIndex, index)"
-          />
-        </li>
-      </ul>
-      <ComponentPicker
+      <NestedComponentList
+        :model-value="column.items"
+        :errors="columnErrors(columnIndex)"
+        :parent-id="model.id"
         :types="nestedTypes"
-        :disabled="
-          column.items.length >= MAX_COLUMN_ITEMS
-            ? Object.fromEntries(
-                nestedTypes.map((t) => [
-                  t.type,
-                  `Egy oszlopban legfeljebb ${MAX_COLUMN_ITEMS} elem lehet.`,
-                ]),
-              )
-            : undefined
-        "
-        @select="addItem(columnIndex, $event)"
+        :max="MAX_COLUMN_ITEMS"
+        empty-text="Az oszlop még üres."
+        :targets="targets"
+        @update:model-value="setItems(columnIndex, $event)"
       />
     </section>
   </div>

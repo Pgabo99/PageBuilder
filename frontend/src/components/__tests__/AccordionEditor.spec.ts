@@ -1,5 +1,6 @@
-import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
+import { describe, expect, it, vi } from 'vitest'
+import { reactive } from 'vue'
 
 import type { AccordionItem } from '@/types/content'
 import { MAX_ACCORDION_ITEMS } from '@/utils/components'
@@ -38,7 +39,9 @@ describe('AccordionEditor', () => {
     const group = wrapper.find('.item-editor')
 
     expect(group.find('legend').text()).toBe('Rész 1')
-    expect(group.findAll('label').map((l) => l.text())).toEqual(['Cím', 'Szöveg'])
+    const labels = group.findAll('label').map((l) => l.text())
+    expect(labels.slice(0, 2)).toEqual(['Cím', 'Szöveg'])
+    expect(labels).toContain('Alapból nyitva')
     expect(group.find('textarea').exists()).toBe(true)
   })
 
@@ -118,5 +121,76 @@ describe('AccordionEditor', () => {
     expect(groups[0]!.text()).not.toContain('Kötelező.')
     expect(groups[1]!.find('input[type="text"]').attributes('aria-invalid')).toBe('true')
     expect(groups[0]!.find('textarea').attributes('aria-invalid')).toBe('true')
+  })
+
+  describe('csoportok', () => {
+    const mountGroups = async (items: AccordionItem[], extra: Record<string, unknown> = {}) => {
+      const wrapper = mount(AccordionEditor, {
+        props: {
+          // A szerkesztő az elemeket helyben írja (mint az appban a reaktív űrlapmodell).
+          modelValue: reactive(items),
+          errors: {},
+          parentId: 'acc',
+          allowComponents: true,
+          'onUpdate:modelValue': (value: AccordionItem[]) =>
+            wrapper.setProps({ modelValue: value }),
+          ...extra,
+        },
+      })
+      await vi.dynamicImportSettled()
+      await flushPromises()
+      return wrapper
+    }
+
+    it('az alapállapot kapcsolója a rész open mezőjét írja', async () => {
+      const wrapper = await mountGroups([item(1)])
+
+      await wrapper.find('input[role="switch"]').setValue(true)
+
+      expect((wrapper.props('modelValue') as AccordionItem[])[0]!.open).toBe(true)
+    })
+
+    it('a részbe beágyazott komponens vehető fel, és megjelenik a szerkesztője', async () => {
+      const wrapper = await mountGroups([item(1)])
+
+      expect(wrapper.text()).toContain('Beágyazott komponensek')
+      expect(wrapper.text()).toContain('A részben még nincs komponens.')
+      wrapper.findComponent({ name: 'ComponentPicker' }).vm.$emit('select', 'divider')
+      await vi.dynamicImportSettled()
+      await flushPromises()
+
+      const components = (wrapper.props('modelValue') as AccordionItem[])[0]!.components!
+      expect(components).toHaveLength(1)
+      expect(components[0]!.type).toBe('divider')
+      expect(wrapper.findAll('[data-nested-component-id]')).toHaveLength(1)
+    })
+
+    it('a csoportba nem választható konténer, accordion és lábléc', async () => {
+      const wrapper = await mountGroups([item(1)])
+      const types = wrapper
+        .findComponent({ name: 'ComponentPicker' })
+        .props('types')
+        .map((t: { type: string }) => t.type)
+
+      expect(types).toContain('heading')
+      expect(types).not.toContain('columns')
+      expect(types).not.toContain('accordion')
+      expect(types).not.toContain('footer')
+    })
+
+    it('oszlopba ágyazott accordionban nincs beágyazás', async () => {
+      const wrapper = await mountGroups([item(1)], { allowComponents: false })
+
+      expect(wrapper.text()).not.toContain('Beágyazott komponensek')
+    })
+
+    it('a beágyazott mező szerver hibája a részben jelenik meg', async () => {
+      const wrapper = await mountGroups(
+        [{ ...item(1), components: [{ id: 'h', type: 'heading', text: '', level: 2 }] }],
+        { errors: { 'items.0.components.0.text': ['A szöveg kötelező.'] } },
+      )
+
+      expect(wrapper.text()).toContain('Hibás mező')
+    })
   })
 })

@@ -948,4 +948,95 @@ describe('PagePreview', () => {
       expect(wrapper.emitted('select')).toEqual([['h']])
     })
   })
+
+  describe('accordion csoportok', () => {
+    const accordion = (extra: object = {}, itemExtra: object = {}): PageComponent =>
+      ({
+        id: 'acc 1<x',
+        type: 'accordion',
+        items: [
+          { id: 'i1', title: 'Első', text: 'Szöveg', ...itemExtra },
+          { id: 'i2', title: 'Második', text: 'Másik' },
+        ],
+        ...extra,
+      }) as PageComponent
+
+    it('a nyitott részt nyitva, az ikont a címben mutatja, a régi accordion zárt marad', () => {
+      const wrapper = mount(PagePreview, {
+        props: { components: [accordion({}, { open: true, icon: 'star' })] },
+      })
+      const details = wrapper.findAll('details')
+
+      expect(details[0]!.attributes('open')).toBeDefined()
+      expect(details[1]!.attributes('open')).toBeUndefined()
+      expect(details[0]!.find('summary svg').exists()).toBe(true)
+      expect(details[1]!.find('summary svg').exists()).toBe(false)
+    })
+
+    it('az exkluzív accordion részei közös, biztonságos nevet kapnak', () => {
+      const wrapper = mount(PagePreview, {
+        props: { components: [accordion({ exclusive: true })] },
+      })
+      const names = wrapper.findAll('details').map((d) => d.attributes('name'))
+
+      expect(names).toEqual(['acc-acc1x', 'acc-acc1x'])
+      expect(
+        mount(PagePreview, { props: { components: [accordion()] } })
+          .find('details')
+          .attributes('name'),
+      ).toBeUndefined()
+    })
+
+    it('a beágyazott komponenseket rekurzívan mutatja, szűrve; a kattintás a beágyazott elemet jelöli ki', async () => {
+      const wrapper = mount(PagePreview, {
+        props: {
+          components: [
+            accordion(
+              {},
+              {
+                components: [
+                  { id: 'h', type: 'heading', text: 'Beágyazott', level: 3 },
+                  { id: 'f', type: 'footer', copyright: 'Rejtett', links: [] },
+                  { id: 'a', type: 'accordion', items: [{ id: 'z', title: 'Mély', text: 'Mély' }] },
+                ],
+              },
+            ),
+          ],
+        },
+      })
+
+      expect(wrapper.find('.preview__group h3').text()).toBe('Beágyazott')
+      expect(wrapper.text()).not.toContain('Rejtett')
+      expect(wrapper.text()).not.toContain('Mély')
+      await wrapper.find('.preview__group h3').trigger('click')
+      expect(wrapper.emitted('select')).toEqual([['h']])
+    })
+
+    it('oszlopba ágyazott accordion csoportjának komponenseit nem mutatja', () => {
+      const wrapper = mount(PagePreview, {
+        props: {
+          components: [
+            {
+              id: 'cols',
+              type: 'columns',
+              columns: [
+                {
+                  id: 'k1',
+                  items: [
+                    accordion(
+                      {},
+                      { components: [{ id: 'h', type: 'heading', text: 'Kétszintű', level: 3 }] },
+                    ),
+                  ],
+                },
+                { id: 'k2', items: [] },
+              ],
+            },
+          ],
+        },
+      })
+
+      expect(wrapper.text()).not.toContain('Kétszintű')
+    })
+  })
 })

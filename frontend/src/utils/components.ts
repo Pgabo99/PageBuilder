@@ -444,6 +444,15 @@ export function createAccordionItem(): AccordionItem {
   return { id: newId(), title: 'Új rész', text: 'Új tartalom' }
 }
 
+/** A csoport (accordion rész) beágyazott komponenseinek legnagyobb száma. */
+export const MAX_GROUP_ITEMS = 20
+/** Csoportba csak egy szint tehető: konténer, másik csoport és lábléc nem. */
+export const GROUP_EXCLUDED_TYPES: readonly string[] = ['columns', 'accordion', 'footer']
+
+/** A csoportba tehető komponenstípusok. */
+export const groupComponentTypes = (): ComponentTypeInfo[] =>
+  componentTypes.filter((item) => !GROUP_EXCLUDED_TYPES.includes(item.type))
+
 /** A belépési animációk (a backend `PageContentRules::ANIMATIONS`-szal azonos készlet). */
 export const ENTRANCE_ANIMATIONS: { value: EntranceAnimation; label: string }[] = [
   { value: 'fade-in', label: 'Áttűnés' },
@@ -462,13 +471,16 @@ export function entranceAnimation(component: {
   return ENTRANCE_ANIMATIONS.find((item) => item.value === component.animation)?.value ?? null
 }
 
-/** Az azonosítójú komponens ez, vagy (oszlopkonténernél) a beágyazott elemei közt van: a konténer nyitva marad. */
+/** Az azonosítójú komponens ez, vagy (oszlopkonténernél, accordionnál) a beágyazott elemei közt van: a konténer nyitva marad. */
 export function holdsComponent(component: PageComponent, id: string | null): boolean {
   if (id === null) return false
   if (component.id === id) return true
+  if (component.type === 'columns') {
+    return component.columns.some((column) => column.items.some((item) => item.id === id))
+  }
   return (
-    component.type === 'columns' &&
-    component.columns.some((column) => column.items.some((item) => item.id === id))
+    component.type === 'accordion' &&
+    component.items.some((part) => part.components?.some((item) => item.id === id) ?? false)
   )
 }
 
@@ -619,7 +631,11 @@ export function cloneComponent(component: PageComponent): PageComponent {
     return {
       ...component,
       id: newId(),
-      items: component.items.map((item) => ({ ...item, id: newId() })),
+      items: component.items.map((item) => ({
+        ...item,
+        id: newId(),
+        components: item.components?.map(cloneComponent) ?? item.components,
+      })),
     }
   }
   if (component.type === 'columns') {
