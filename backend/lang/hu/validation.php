@@ -63,13 +63,13 @@ return [
     'gt' => [
         'array' => 'A(z) :attribute mezőnek több mint :value elemet kell tartalmaznia.',
         'file' => 'A(z) :attribute mező méretének nagyobbnak kell lennie :value kilobájtnál.',
-        'numeric' => 'A(z) :attribute mező értékének nagyobbnak kell lennie :value-nál.',
+        'numeric' => 'A(z) :attribute mező értékének nagyobbnak kell lennie, mint :value.',
         'string' => 'A(z) :attribute mező hosszának nagyobbnak kell lennie :value karakternél.',
     ],
     'gte' => [
         'array' => 'A(z) :attribute mezőnek legalább :value elemet kell tartalmaznia.',
         'file' => 'A(z) :attribute mező méretének legalább :value kilobájtnak kell lennie.',
-        'numeric' => 'A(z) :attribute mező értékének legalább :value-nak kell lennie.',
+        'numeric' => 'A(z) :attribute mező értéke nem lehet kisebb, mint :value.',
         'string' => 'A(z) :attribute mező hosszának legalább :value karakternek kell lennie.',
     ],
     'hex_color' => 'A(z) :attribute mezőnek érvényes hexadecimális színnek kell lennie.',
@@ -87,7 +87,7 @@ return [
     'lt' => [
         'array' => 'A(z) :attribute mezőnek kevesebb mint :value elemet kell tartalmaznia.',
         'file' => 'A(z) :attribute mező méretének kisebbnek kell lennie :value kilobájtnál.',
-        'numeric' => 'A(z) :attribute mező értékének kisebbnek kell lennie :value-nál.',
+        'numeric' => 'A(z) :attribute mező értékének kisebbnek kell lennie, mint :value.',
         'string' => 'A(z) :attribute mező hosszának kisebbnek kell lennie :value karakternél.',
     ],
     'lte' => [
@@ -109,7 +109,7 @@ return [
     'min' => [
         'array' => 'A(z) :attribute mezőnek legalább :min elemet kell tartalmaznia.',
         'file' => 'A(z) :attribute mező méretének legalább :min kilobájtnak kell lennie.',
-        'numeric' => 'A(z) :attribute mező értékének legalább :min-nak kell lennie.',
+        'numeric' => 'A(z) :attribute mező értéke nem lehet kisebb, mint :min.',
         'string' => 'A(z) :attribute mező hosszának legalább :min karakternek kell lennie.',
     ],
     'min_digits' => 'A(z) :attribute mezőnek legalább :min számjegyet kell tartalmaznia.',
@@ -155,7 +155,7 @@ return [
     'size' => [
         'array' => 'A(z) :attribute mezőnek pontosan :size elemet kell tartalmaznia.',
         'file' => 'A(z) :attribute mező méretének :size kilobájtnak kell lennie.',
-        'numeric' => 'A(z) :attribute mező értékének :size-nak kell lennie.',
+        'numeric' => 'A(z) :attribute mező értéke pontosan :size kell, hogy legyen.',
         'string' => 'A(z) :attribute mező hosszának :size karakternek kell lennie.',
     ],
     'starts_with' => 'A(z) :attribute mezőnek a következők egyikével kell kezdődnie: :values.',
@@ -193,6 +193,23 @@ return [
         'content.*.label' => 'felirat',
         'content.*.url' => 'cél',
         'content.*.animation' => 'animáció',
+        'content.*.level' => 'szint',
+        'content.*.height' => 'magasság',
+        'content.*.variant' => 'típus',
+        'content.*.copyright' => 'szerzői jogi sor',
+        'content.*.author' => 'szerző',
+        'content.*.source' => 'forrás',
+        'content.*.source_url' => 'forrás linkje',
+        'content.*.items' => 'elemek',
+        'content.*.items.*.title' => 'cím',
+        'content.*.items.*.text' => 'szöveg',
+        'content.*.cards' => 'kártyák',
+        'content.*.cards.*.title' => 'kártya címe',
+        'content.*.cards.*.text' => 'kártya leírása',
+        'content.*.columns' => 'oszlopok',
+        'content.*.columns.*.items' => 'az oszlop elemei',
+        'content.*.columns.*.items.*.text' => 'szöveg',
+        'content.*.items.*.components' => 'beágyazott komponensek',
     ],
 
 ];
