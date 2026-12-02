@@ -35,4 +35,3 @@ A beadandó után, igény szerint. A részletes, bővített terv a `docs/` több
 - Publikálási előzménylista (több korábbi publikálás): az API jelenleg csak a legutóbbi állapotot adja; backend- és adatmodell-változtatást igényel.
 - Oszlopok: komponens áthelyezése oszlopok között és húzással (a #154-gyel együtt).
 - Belépési animáció görgetésre indítva (IntersectionObserver vagy `animation-timeline: view()`); CSP-kompatibilis, külső statikus fájl kell.
-- Összecsukható csoportok szerkesztője és előnézete (#206/2): a backend kész (ikon, `open`, `exclusive`, beágyazott komponensek egy szinten); az AccordionEditor és a PagePreview bővítése hátra van.

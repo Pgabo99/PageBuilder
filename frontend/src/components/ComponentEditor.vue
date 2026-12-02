@@ -16,6 +16,7 @@ import OptionFields from '@/components/OptionFields.vue'
 import SettingsGroup from '@/components/SettingsGroup.vue'
 import SelectField from '@/components/SelectField.vue'
 import SocialEditor from '@/components/SocialEditor.vue'
+import SwitchField from '@/components/SwitchField.vue'
 import StatsEditor from '@/components/StatsEditor.vue'
 import type { PageComponent } from '@/types/content'
 import {
@@ -325,11 +326,20 @@ const typeIcon = computed(
           :errors="errors"
         />
 
-        <AccordionEditor
-          v-else-if="model.type === 'accordion'"
-          v-model="model.items"
-          :errors="errors"
-        />
+        <template v-else-if="model.type === 'accordion'">
+          <SwitchField
+            v-model="model.exclusive"
+            label="Egyszerre csak egy rész lehet nyitva"
+            :error="errors.exclusive"
+          />
+          <AccordionEditor
+            v-model="model.items"
+            :errors="errors"
+            :targets="targets"
+            :parent-id="model.id"
+            :allow-components="!nested"
+          />
+        </template>
 
         <SettingsGroup
           v-if="model.type !== 'footer'"

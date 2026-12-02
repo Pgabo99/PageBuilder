@@ -111,6 +111,11 @@ export interface AccordionItem {
   id: string
   title: string
   text: string
+  icon?: string | null
+  /** Alapból nyitott rész. */
+  open?: boolean
+  /** Beágyazott komponensek (egy szint: konténer, accordion és lábléc nélkül). */
+  components?: PageComponent[] | null
 }
 
 /** Az elválasztó vonal megjelenése; az üres érték a vékony, folytonos, keretszínű vonal. */
@@ -210,6 +215,8 @@ export interface FooterComponent {
 export interface AccordionComponent {
   id: string
   type: 'accordion'
+  /** Egyszerre egy rész lehet nyitva. */
+  exclusive?: boolean
   animation?: EntranceAnimation | null
   items: AccordionItem[]
 }
