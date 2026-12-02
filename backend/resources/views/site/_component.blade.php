@@ -39,7 +39,7 @@
         @foreach ($columns as $column)
             <div class="column">
             @foreach ($column as $child)
-                @include('site._component', ['component' => $child])
+                @include('site._component', ['component' => $child, 'nested' => true])
             @endforeach
             </div>
         @endforeach
@@ -102,9 +102,18 @@
     @case('accordion')
         <div class="accordion">
         @foreach ($site->accordionItems($component) as $item)
-            <details>
-                <summary>{{ $item['title'] ?? '' }}</summary>
+            @php($groupName = $site->accordionGroupName($component))
+            @php($children = ($nested ?? false) ? [] : $site->groupComponents($item))
+            <details{!! ($item['open'] ?? false) === true ? ' open' : '' !!}{!! $groupName !== null ? ' name="'.e($groupName).'"' : '' !!}>
+                <summary>{!! $site->icon($item['icon'] ?? null) !!}{{ $item['title'] ?? '' }}</summary>
                 <p>{{ $item['text'] ?? '' }}</p>
+                @if ($children !== [])
+                    <div class="accordion__content">
+                    @foreach ($children as $child)
+                        @include('site._component', ['component' => $child, 'nested' => true])
+                    @endforeach
+                    </div>
+                @endif
             </details>
         @endforeach
         </div>
