@@ -1,9 +1,15 @@
 import { describe, expect, it } from 'vitest'
 
+import type { PageComponent } from '@/types/content'
+
 import { brandIconNames, findTypeIcon, iconNames } from '../icons'
 
 import {
   cloneComponent,
+  countComponents,
+  insertAt,
+  insertionError,
+  MAX_PAGE_COMPONENTS,
   groupComponentTypes,
   ENTRANCE_ANIMATIONS,
   entranceAnimation,
@@ -595,5 +601,163 @@ describe('holdsComponent accordionnal', () => {
     expect(holdsComponent(accordion, 'child')).toBe(true)
     expect(holdsComponent(accordion, accordion.id)).toBe(true)
     expect(holdsComponent(accordion, 'other')).toBe(false)
+  })
+})
+
+describe('insertAt és insertionError', () => {
+  const h = (id: string): PageComponent => ({ id, type: 'heading', text: id, level: 2 })
+  const divider = (id: string): PageComponent => ({ id, type: 'divider' })
+  const columns = (
+    id: string,
+    first: PageComponent[] = [],
+    second: PageComponent[] = [],
+  ): PageComponent => ({
+    id,
+    type: 'columns',
+    columns: [
+      { id: `${id}-1`, items: first },
+      { id: `${id}-2`, items: second },
+    ],
+  })
+  const accordion = (id: string, components: PageComponent[] = []): PageComponent => ({
+    id,
+    type: 'accordion',
+    items: [{ id: `${id}-p1`, title: 'Rész', text: 'Szöveg', components }],
+  })
+  const footer = (id: string): PageComponent => ({ id, type: 'footer', copyright: '©', links: [] })
+  const ids = (list: readonly PageComponent[]) => list.map((component) => component.id)
+  type Columns = Extract<PageComponent, { type: 'columns' }>
+  type Accordion = Extract<PageComponent, { type: 'accordion' }>
+
+  it('a legfelső szinten az elejére, közé és a végére szúr, az indexet a hosszra szorítja', () => {
+    const content = [h('a'), h('b')]
+
+    expect(ids(insertAt(content, { parentId: null, index: 0 }, h('x'))!)).toEqual(['x', 'a', 'b'])
+    expect(ids(insertAt(content, { parentId: null, index: 1 }, h('x'))!)).toEqual(['a', 'x', 'b'])
+    expect(ids(insertAt(content, { parentId: null, index: 2 }, h('x'))!)).toEqual(['a', 'b', 'x'])
+    expect(ids(insertAt(content, { parentId: null, index: 99 }, h('x'))!)).toEqual(['a', 'b', 'x'])
+    expect(ids(insertAt(content, { parentId: null, index: -3 }, h('x'))!)).toEqual(['x', 'a', 'b'])
+    expect(insertAt([], { parentId: null, index: 0 }, h('x'))).toHaveLength(1)
+  })
+
+  it('a bemenetet nem módosítja', () => {
+    const content = [h('a'), columns('c', [h('k')])]
+    const copy = structuredClone(content)
+
+    insertAt(content, { parentId: null, index: 1 }, h('x'))
+    insertAt(content, { parentId: 'c', slot: 'c-1', index: 0 }, h('y'))
+
+    expect(content).toEqual(copy)
+  })
+
+  it('oszlopba azonosító szerint szúr be, a többi oszlop és elem érintetlen', () => {
+    const content = [columns('c', [h('k1')], [h('k2')])]
+
+    const result = insertAt(content, { parentId: 'c', slot: 'c-2', index: 0 }, h('x'))!
+    const cols = (result[0] as Columns).columns
+
+    expect(ids(cols[0]!.items)).toEqual(['k1'])
+    expect(ids(cols[1]!.items)).toEqual(['x', 'k2'])
+  })
+
+  it('accordion részbe is beszúr, a components mezőt nem tartalmazó régi részbe is', () => {
+    const result = insertAt(
+      [accordion('acc', [h('r1')])],
+      { parentId: 'acc', slot: 'acc-p1', index: 1 },
+      h('x'),
+    )!
+    expect(ids((result[0] as Accordion).items[0]!.components!)).toEqual(['r1', 'x'])
+
+    const old: PageComponent = {
+      id: 'o',
+      type: 'accordion',
+      items: [{ id: 'p', title: 'K', text: 'V' }],
+    }
+    const legacy = insertAt([old], { parentId: 'o', slot: 'p', index: 0 }, h('y'))!
+    expect(ids((legacy[0] as Accordion).items[0]!.components!)).toEqual(['y'])
+  })
+
+  it('oszlopba nem tehető oszlopkonténer és lábléc, csoportba oszlop, accordion és lábléc sem', () => {
+    const content = [columns('c'), accordion('acc')]
+    const col = { parentId: 'c', slot: 'c-1', index: 0 }
+    const part = { parentId: 'acc', slot: 'acc-p1', index: 0 }
+
+    expect(insertionError(content, col, 'columns')).not.toBeNull()
+    expect(insertionError(content, col, 'footer')).not.toBeNull()
+    expect(insertionError(content, col, 'accordion')).toBeNull()
+    expect(insertionError(content, part, 'columns')).not.toBeNull()
+    expect(insertionError(content, part, 'accordion')).not.toBeNull()
+    expect(insertionError(content, part, 'footer')).not.toBeNull()
+    expect(insertionError(content, part, 'heading')).toBeNull()
+    expect(insertAt(content, col, columns('x'))).toBeNull()
+  })
+
+  it('a teli oszlop és a teli rész (20 elem) tiltott, indoklással', () => {
+    const twenty = Array.from({ length: 20 }, (_, i) => divider(`d${i}`))
+    const content = [columns('c', twenty), accordion('acc', twenty)]
+
+    expect(insertionError(content, { parentId: 'c', slot: 'c-1', index: 0 }, 'heading')).toContain(
+      'oszlopban',
+    )
+    expect(
+      insertionError(content, { parentId: 'acc', slot: 'acc-p1', index: 0 }, 'heading'),
+    ).toContain('részben')
+    expect(insertAt(content, { parentId: 'c', slot: 'c-1', index: 0 }, h('x'))).toBeNull()
+    expect(insertionError(content, { parentId: 'c', slot: 'c-2', index: 0 }, 'heading')).toBeNull()
+  })
+
+  it('az oldal 100 komponensnél megtelik, a beágyazottakkal együtt számolva', () => {
+    const many = Array.from({ length: MAX_PAGE_COMPONENTS - 2 }, (_, i) => divider(`d${i}`))
+    const content = [...many, columns('c', [h('k')])]
+
+    expect(countComponents(content)).toBe(MAX_PAGE_COMPONENTS)
+    expect(insertionError(content, { parentId: null, index: 0 }, 'heading')).toContain('100')
+    expect(insertAt(content, { parentId: null, index: 0 }, h('x'))).toBeNull()
+    expect(
+      countComponents([accordion('a', [h('r'), h('s')]), columns('c', [h('k')], [h('l')])]),
+    ).toBe(6)
+  })
+
+  it('oldalanként legfeljebb egy lábléc lehet', () => {
+    expect(insertionError([h('a')], { parentId: null, index: 1 }, 'footer')).toBeNull()
+    expect(insertionError([h('a'), footer('f')], { parentId: null, index: 1 }, 'footer')).toContain(
+      'lábléc',
+    )
+    expect(insertAt([footer('f')], { parentId: null, index: 0 }, footer('g'))).toBeNull()
+  })
+
+  it('teli oszlopban a tiltott típus a „nem tehető ide” indoklást kapja, az oszlopba ágyazott accordion részébe nem tehető komponens', () => {
+    const twenty = Array.from({ length: 20 }, (_, i) => divider(`d${i}`))
+    const full = [columns('c', twenty)]
+    expect(insertionError(full, { parentId: 'c', slot: 'c-1', index: 0 }, 'columns')).toBe(
+      'Ez a komponens ide nem tehető.',
+    )
+
+    const nested = [columns('c2', [accordion('inner')])]
+    expect(
+      insertionError(nested, { parentId: 'inner', slot: 'inner-p1', index: 0 }, 'heading'),
+    ).toContain('Oszlopba ágyazott accordion')
+    expect(insertAt(nested, { parentId: 'inner', slot: 'inner-p1', index: 0 }, h('x'))).toBeNull()
+  })
+
+  it('az oldal 100-as korlátjánál a lábléc is tiltott a korlát indoklásával', () => {
+    const many = Array.from({ length: MAX_PAGE_COMPONENTS }, (_, i) => divider(`d${i}`))
+
+    expect(insertionError(many, { parentId: null, index: 0 }, 'footer')).toContain('100')
+  })
+
+  it('ismeretlen szülő vagy hely esetén nem szúr be', () => {
+    const content = [columns('c'), h('a')]
+
+    expect(
+      insertionError(content, { parentId: 'nincs', slot: 'x', index: 0 }, 'heading'),
+    ).toContain('nem található')
+    expect(
+      insertionError(content, { parentId: 'c', slot: 'nincs', index: 0 }, 'heading'),
+    ).toContain('nem található')
+    expect(insertionError(content, { parentId: 'a', slot: 'x', index: 0 }, 'heading')).toContain(
+      'nem található',
+    )
+    expect(insertAt(content, { parentId: 'c', slot: 'nincs', index: 0 }, h('x'))).toBeNull()
   })
 })

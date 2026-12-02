@@ -26,6 +26,8 @@ import {
   createComponent,
   dropSlot,
   holdsComponent,
+  insertAt,
+  insertionError,
   moveItem,
   pageTargets,
   slotTarget,
@@ -177,12 +179,21 @@ async function activate(id: string, focusField = false): Promise<void> {
   if (focusField) item?.querySelector<HTMLElement>('input, textarea, select')?.focus()
 }
 
-// Oldalanként legfeljebb egy lábléc lehet (a szerver is ellenőrzi).
-const hasFooter = computed(() => form.content.some((component) => component.type === 'footer'))
+// A felső szintű választó tiltásai a beszúrás szabályaiból (egy lábléc, az oldal komponensszám-korlátja); a szerver is ellenőrzi.
+const topLevelDisabled = computed(() => {
+  const path = { parentId: null, index: form.content.length }
+  return Object.fromEntries(
+    componentTypes
+      .map((item) => [item.type, insertionError(form.content, path, item.type)] as const)
+      .filter(([, reason]) => reason !== null),
+  ) as Partial<Record<ComponentType, string>>
+})
 
 function add(type: ComponentType): void {
   const component = createComponent(type)
-  form.content.push(component)
+  const next = insertAt(form.content, { parentId: null, index: form.content.length }, component)
+  if (!next) return
+  form.content = next
   void activate(component.id, true)
 }
 
@@ -458,7 +469,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnBeforeUnloa
           <ComponentPicker
             class="add-picker"
             :types="componentTypes"
-            :disabled="hasFooter ? { footer: 'Oldalanként legfeljebb egy lábléc lehet.' } : {}"
+            :disabled="topLevelDisabled"
             @select="add"
           />
         </section>

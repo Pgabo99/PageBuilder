@@ -19,6 +19,8 @@ x-backend: &backend
     DB_TEST_PASSWORD: ${MYSQL_TEST_PASSWORD:?másold a .env.example-t .env néven}
     # Alapérték 5; csak az elkülönített E2E-projekt emeli (e2e/e2e.env).
     AUTH_THROTTLE_PER_MINUTE: ${AUTH_THROTTLE_PER_MINUTE:-5}
+    # A szerver üzeneteinek nyelve; a helyi backend/.env régi `en` értékét is felülírja (állítható a gyökér .env-ben).
+    APP_LOCALE: ${APP_LOCALE:-hu}
   volumes:
     - ./backend:/var/www/backend
 

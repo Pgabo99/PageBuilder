@@ -8,7 +8,7 @@ test('hibás belépés: hibaüzenet, nincs munkamenet', async ({ page }) => {
   await page.getByLabel('Jelszó', { exact: true }).fill('rossz-jelszo')
   await page.getByRole('button', { name: 'Bejelentkezés' }).click()
 
-  await expect(page.getByText('These credentials do not match our records.')).toBeVisible()
+  await expect(page.getByText('Hibás e-mail-cím vagy jelszó.')).toBeVisible()
   await expect(page).toHaveURL(/\/login$/)
 
   // Nem jött létre munkamenet: a védett útvonal a belépéshez irányít, az API pedig 401-et ad.
