@@ -174,3 +174,10 @@ Közös design tokenek CSS változókban; a vászon és a publikált kimenet azo
 - A publikált oldalon oldalbetöltéskor, CSS-szel, JavaScript nélkül játszódik le (`transform`/`opacity`, helyfoglalás marad, nincs elrendezésugrás); csak animált komponens kap `<div class="anim anim--…">` burkolót, a renderer futáskor is szűri az értéket; `prefers-reduced-motion: reduce` mellett nincs animáció. A görgetésre indítás (IntersectionObserver) külön döntés (backlog).
 - Az előnézet a kijelölt elemen mutatja be (kijelöléskor és az érték váltásakor egyszer; a tokenek reduced-motion alatt 0 ms).
 
+### Összecsukható csoportok
+
+- Az accordion részei opcionálisan `icon`, `open` (alapból nyitott) és `components` (beágyazott komponensek) mezőt kapnak, a komponens `exclusive` mezőt (egyszerre egy rész nyitva: közös `name` a `details` elemeken, JavaScript nélkül; régi böngészőben több is nyitva maradhat). A régi accordion változatlan.
+- Egy beágyazási szint: a részbe konténer, másik accordion és lábléc nem tehető; az oszlopba ágyazott accordionban nincs beágyazás (a szerver is ellenőrzi, a renderer futáskor is szűr).
+- A `NestedComponentList` az oszlopok és a részek közös beágyazott listája (szerkesztés, fel/le, másolás, törlés, hozzáadás). A konténer (oszlop, accordion) nyitva marad, amíg az aktív elem a beágyazottak egyike (`holdsComponent`).
+- Az előnézet rekurzív; a beágyazott elemre kattintás a beágyazott elemet jelöli ki.
+

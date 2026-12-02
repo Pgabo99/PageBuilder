@@ -29,3 +29,5 @@ U13 (bejelentkezés, regisztráció): `u13-after/` – login világos/sötét, r
 Oszlopkonténer (#173): `oszlopok/` – szerkesztő világos/sötét, beágyazott elem nyitva, előnézet mobilon (390 px, az oszlopok egymás alatt).
 
 Belépési animáció (#204): `belepesi-animacio/` – az „Animáció” csoport a szerkesztőben, az előnézet a kijelölt elemen mutatja be (világos/sötét).
+
+Összecsukható csoportok (#206): `accordion-csoportok/` – szerkesztő és előnézet (ikon, alapból nyitott rész, exkluzív mód, beágyazott komponensek), világos/sötét.
