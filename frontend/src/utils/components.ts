@@ -471,13 +471,16 @@ export function entranceAnimation(component: {
   return ENTRANCE_ANIMATIONS.find((item) => item.value === component.animation)?.value ?? null
 }
 
-/** Az azonosítójú komponens ez, vagy (oszlopkonténernél) a beágyazott elemei közt van: a konténer nyitva marad. */
+/** Az azonosítójú komponens ez, vagy (oszlopkonténernél, accordionnál) a beágyazott elemei közt van: a konténer nyitva marad. */
 export function holdsComponent(component: PageComponent, id: string | null): boolean {
   if (id === null) return false
   if (component.id === id) return true
+  if (component.type === 'columns') {
+    return component.columns.some((column) => column.items.some((item) => item.id === id))
+  }
   return (
-    component.type === 'columns' &&
-    component.columns.some((column) => column.items.some((item) => item.id === id))
+    component.type === 'accordion' &&
+    component.items.some((part) => part.components?.some((item) => item.id === id) ?? false)
   )
 }
 

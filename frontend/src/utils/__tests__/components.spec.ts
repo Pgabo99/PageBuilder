@@ -585,3 +585,15 @@ describe('accordion csoportok segédek', () => {
     expect(original.items[0]!.components).toHaveLength(1)
   })
 })
+
+describe('holdsComponent accordionnal', () => {
+  it('az accordion nyitva marad, amíg az aktív elem a részeibe ágyazott komponens', () => {
+    const accordion = createComponent('accordion')
+    if (accordion.type !== 'accordion') return
+    accordion.items[0]!.components = [{ id: 'child', type: 'divider' }]
+
+    expect(holdsComponent(accordion, 'child')).toBe(true)
+    expect(holdsComponent(accordion, accordion.id)).toBe(true)
+    expect(holdsComponent(accordion, 'other')).toBe(false)
+  })
+})
