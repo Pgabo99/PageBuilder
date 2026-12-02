@@ -193,4 +193,56 @@ describe('ColumnsEditor', () => {
     expect(model(wrapper).columns).toHaveLength(3)
     expect(wrapper.text()).toContain('nem férnek el egy oszlopban')
   })
+
+  describe('áthelyezés oszlopok között', () => {
+    const menuItem = (wrapper: Wrapper, nth: number, text: string) => {
+      const menu = wrapper.findAll('button[aria-label="További műveletek"]')[nth]!
+      return {
+        menu,
+        find: () => wrapper.findAll('button[role="menuitem"]').find((b) => b.text().includes(text)),
+      }
+    }
+
+    it('az elem a cél oszlop végére kerül, a forrásból kikerül, azonosítója megmarad', async () => {
+      const { wrapper } = await mountEditor()
+      const { menu, find } = menuItem(wrapper, 0, 'Áthelyezés: 2. oszlopba')
+
+      await menu.trigger('click')
+      await find()!.trigger('click')
+      await flushPromises()
+
+      expect(titles(wrapper, 0)).toEqual(['b'])
+      expect(titles(wrapper, 1)).toEqual(['a'])
+    })
+
+    it('az oszlop menüjében csak a többi oszlop szerepel', async () => {
+      const three = component()
+      three.columns.push({ id: 'k3', items: [] })
+      const { wrapper } = await mountEditor(three)
+
+      await wrapper.findAll('button[aria-label="További műveletek"]')[0]!.trigger('click')
+      const items = wrapper.findAll('button[role="menuitem"]').map((b) => b.text())
+
+      expect(items.some((text) => text.includes('2. oszlopba'))).toBe(true)
+      expect(items.some((text) => text.includes('3. oszlopba'))).toBe(true)
+      expect(items.some((text) => text.includes('1. oszlopba'))).toBe(false)
+    })
+
+    it('a teli cél oszlopba nem helyezhető át (letiltott menüelem)', async () => {
+      const full = component()
+      full.columns[1]!.items = Array.from({ length: 20 }, (_, i) => ({
+        id: `d${i}`,
+        type: 'divider' as const,
+      }))
+      const { wrapper } = await mountEditor(full)
+      const { menu, find } = menuItem(wrapper, 0, 'Áthelyezés: 2. oszlopba')
+
+      await menu.trigger('click')
+
+      expect(find()!.attributes('disabled')).toBeDefined()
+      await find()!.trigger('click')
+      expect(titles(wrapper, 0)).toEqual(['a', 'b'])
+      expect(model(wrapper).columns[1]!.items).toHaveLength(20)
+    })
+  })
 })

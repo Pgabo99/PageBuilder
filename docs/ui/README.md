@@ -31,3 +31,5 @@ Oszlopkonténer (#173): `oszlopok/` – szerkesztő világos/sötét, beágyazot
 Belépési animáció (#204): `belepesi-animacio/` – az „Animáció” csoport a szerkesztőben, az előnézet a kijelölt elemen mutatja be (világos/sötét).
 
 Összecsukható csoportok (#206): `accordion-csoportok/` – szerkesztő és előnézet (ikon, alapból nyitott rész, exkluzív mód, beágyazott komponensek), világos/sötét.
+
+Oszlopok közti áthelyezés (#286): `oszlopok-athelyezes/` – az „Áthelyezés: N. oszlopba” menüelem világos/sötét témában.

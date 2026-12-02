@@ -47,6 +47,8 @@ const props = defineProps<{
   targets?: PageTarget[]
   /** Oszlopban lévő komponens: nincs húzófogantyú (a beágyazott elemek fel/le gombbal rendezhetők). */
   nested?: boolean
+  /** Oszlopban lévő elemnél a többi oszlop: a menüből áthelyezhető (a teli cél letiltott). */
+  moveTargets?: { id: string; label: string; disabled: boolean }[]
 }>()
 
 const model = defineModel<PageComponent>({ required: true })
@@ -61,6 +63,7 @@ defineEmits<{
   down: []
   toggle: []
   dragstart: [event: DragEvent]
+  move: [target: string]
 }>()
 
 const uid = useId()
@@ -122,7 +125,24 @@ const typeIcon = computed(
             <AppIcon name="copy" kind="ui" />
             Komponens másolása
           </button>
-          <div v-if="model.type !== 'footer'" class="menu__separator" role="separator"></div>
+          <button
+            v-for="target in moveTargets"
+            :key="target.id"
+            class="menu__item"
+            type="button"
+            role="menuitem"
+            :disabled="target.disabled"
+            :title="target.disabled ? 'A cél oszlop megtelt.' : undefined"
+            @click="$emit('move', target.id)"
+          >
+            <AppIcon name="chevron-right" kind="ui" />
+            Áthelyezés: {{ target.label }}
+          </button>
+          <div
+            v-if="model.type !== 'footer' || moveTargets?.length"
+            class="menu__separator"
+            role="separator"
+          ></div>
           <button
             class="menu__item menu__item--danger"
             type="button"

@@ -164,9 +164,10 @@ Közös design tokenek CSS változókban; a vászon és a publikált kimenet azo
 ### Oszlopkonténer
 
 - A `columns` komponens 2–3 oszlopot tartalmaz, oszloponként legfeljebb 20 beágyazott komponenssel; oszlopba konténer és lábléc nem tehető (egy beágyazási szint, a szerver is ellenőrzi). Az oldal 100 komponenses korlátja a beágyazottakkal együtt érvényes.
-- `ColumnsEditor`: az oszlopszám csökkentésekor az elhagyott oszlopok elemei az utolsó megmaradó oszlopba kerülnek (nem vesznek el). A beágyazott elemek a közös `ComponentEditor`-ral (késleltetett importtal a körkörös függés miatt), húzófogantyú nélkül, fel/le gombbal rendezhetők; oszlopok közti áthelyezés nincs (backlog).
+- `ColumnsEditor`: az oszlopszám csökkentésekor az elhagyott oszlopok elemei az utolsó megmaradó oszlopba kerülnek (nem vesznek el). A beágyazott elemek a közös `ComponentEditor`-ral (késleltetett importtal a körkörös függés miatt), húzófogantyú nélkül, fel/le gombbal rendezhetők.
 - Az aktív elem egyetlen azonosító: az oszlopkonténer nyitva marad, amíg az aktív elem ő maga vagy a beágyazott elemei egyike (`holdsComponent`); a beágyazott szerkesztők az `useEditorContext` kontextuson át kezelik az aktív elemet.
 - Az előnézet rekurzív (`PagePreview nested`), a publikálttal azonos rácson; kis képernyőn az oszlopok egymás alá törnek.
+- A beágyazott elem további műveletei közt „Áthelyezés: N. oszlopba”: a cél oszlop végére kerül, azonosítója és állapota megmarad; teli (20 elemes) célnál letiltott. Az accordion részeiben nincs ilyen menüelem.
 
 ### Belépési animáció
 

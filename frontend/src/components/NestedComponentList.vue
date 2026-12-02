@@ -25,7 +25,11 @@ const props = defineProps<{
   max: number
   emptyText: string
   targets?: PageTarget[]
+  /** A többi oszlop, ahová az elem áthelyezhető (csak oszlopban). */
+  moveTargets?: { id: string; label: string; disabled: boolean }[]
 }>()
+
+const emit = defineEmits<{ move: [index: number, target: string] }>()
 
 const items = defineModel<PageComponent[]>({ required: true })
 const editor = useEditorContext()
@@ -77,6 +81,8 @@ const disabled = (): Partial<Record<ComponentType, string>> | undefined =>
           :last="index === items.length - 1"
           :active="item.id === editor.activeId.value"
           :targets="targets"
+          :move-targets="moveTargets"
+          @move="emit('move', index, $event)"
           @update:model-value="
             items = items.map((c, i) => (i === index ? ($event as PageComponent) : c))
           "

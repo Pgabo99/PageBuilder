@@ -51,6 +51,34 @@ function setItems(column: number, items: PageComponent[]): void {
   model.value = { ...model.value, columns }
 }
 
+// A többi oszlop az áthelyezési menühöz; a teli cél letiltott.
+function moveTargets(column: number): { id: string; label: string; disabled: boolean }[] {
+  return model.value.columns.flatMap((target, index) =>
+    index === column
+      ? []
+      : [
+          {
+            id: String(index),
+            label: `${index + 1}. oszlopba`,
+            disabled: target.items.length >= MAX_COLUMN_ITEMS,
+          },
+        ],
+  )
+}
+
+// Az elem a cél oszlop végére kerül; azonosítója és állapota megmarad.
+function moveToColumn(from: number, index: number, to: number): void {
+  const item = model.value.columns[from]?.items[index]
+  const target = model.value.columns[to]
+  if (!item || !target || target.items.length >= MAX_COLUMN_ITEMS) return
+  const columns = model.value.columns.map((column, i) => {
+    if (i === from) return { ...column, items: column.items.filter((_, k) => k !== index) }
+    if (i === to) return { ...column, items: [...column.items, item] }
+    return column
+  })
+  model.value = { ...model.value, columns }
+}
+
 // A szerver hibái `columns.<oszlop>.items.<index>.<mező>` kulccsal érkeznek: oszloponként szűrjük.
 function columnErrors(column: number): Record<string, string[]> {
   const prefix = `columns.${column}.items.`
@@ -86,6 +114,8 @@ function columnErrors(column: number): Record<string, string[]> {
         :max="MAX_COLUMN_ITEMS"
         empty-text="Az oszlop még üres."
         :targets="targets"
+        :move-targets="moveTargets(columnIndex)"
+        @move="(index, target) => moveToColumn(columnIndex, index, Number(target))"
         @update:model-value="setItems(columnIndex, $event)"
       />
     </section>
