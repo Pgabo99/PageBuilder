@@ -735,7 +735,19 @@ export function insertionError(
   type: ComponentType,
 ): string | null {
   const target = targetList(content, path)
-  if (!target) return 'A beszúrási hely nem található.'
+  if (!target) {
+    // Az oszlopba ágyazott accordion részeibe nem kerülhet komponens (egy beágyazási szint).
+    const nestedAccordion = content.some(
+      (component) =>
+        component.type === 'columns' &&
+        component.columns.some((column) =>
+          column.items.some((item) => item.type === 'accordion' && item.id === path.parentId),
+        ),
+    )
+    return nestedAccordion
+      ? 'Oszlopba ágyazott accordion részeibe nem tehető komponens.'
+      : 'A beszúrási hely nem található.'
+  }
   if (countComponents(content) >= MAX_PAGE_COMPONENTS) {
     return `Az oldalon legfeljebb ${MAX_PAGE_COMPONENTS} komponens lehet.`
   }

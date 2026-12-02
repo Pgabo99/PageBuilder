@@ -726,6 +726,26 @@ describe('insertAt és insertionError', () => {
     expect(insertAt([footer('f')], { parentId: null, index: 0 }, footer('g'))).toBeNull()
   })
 
+  it('teli oszlopban a tiltott típus a „nem tehető ide” indoklást kapja, az oszlopba ágyazott accordion részébe nem tehető komponens', () => {
+    const twenty = Array.from({ length: 20 }, (_, i) => divider(`d${i}`))
+    const full = [columns('c', twenty)]
+    expect(insertionError(full, { parentId: 'c', slot: 'c-1', index: 0 }, 'columns')).toBe(
+      'Ez a komponens ide nem tehető.',
+    )
+
+    const nested = [columns('c2', [accordion('inner')])]
+    expect(
+      insertionError(nested, { parentId: 'inner', slot: 'inner-p1', index: 0 }, 'heading'),
+    ).toContain('Oszlopba ágyazott accordion')
+    expect(insertAt(nested, { parentId: 'inner', slot: 'inner-p1', index: 0 }, h('x'))).toBeNull()
+  })
+
+  it('az oldal 100-as korlátjánál a lábléc is tiltott a korlát indoklásával', () => {
+    const many = Array.from({ length: MAX_PAGE_COMPONENTS }, (_, i) => divider(`d${i}`))
+
+    expect(insertionError(many, { parentId: null, index: 0 }, 'footer')).toContain('100')
+  })
+
   it('ismeretlen szülő vagy hely esetén nem szúr be', () => {
     const content = [columns('c'), h('a')]
 
