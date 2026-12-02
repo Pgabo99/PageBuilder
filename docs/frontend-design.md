@@ -182,3 +182,7 @@ Közös design tokenek CSS változókban; a vászon és a publikált kimenet azo
 - A `NestedComponentList` az oszlopok és a részek közös beágyazott listája (szerkesztés, fel/le, másolás, törlés, hozzáadás). A konténer (oszlop, accordion) nyitva marad, amíg az aktív elem a beágyazottak egyike (`holdsComponent`).
 - Az előnézet rekurzív; a beágyazott elemre kattintás a beágyazott elemet jelöli ki.
 
+### Beállítási csoportok állapota
+
+- A `SettingsGroup` nyitott állapota komponensenként és csoportcímenként megmarad a szerkesztő élete alatt (a szerkesztői kontextus `groupState` térképe, kulcs: `<komponens-azonosító>:<csoportcím>`): az összecsukott komponens csoportjai megszűnnek, újranyitáskor ugyanúgy állnak. Szerkesztői állapot: nem része a mentett tartalomnak és a pillanatképnek (nincs „Nem mentett módosítás”). Kontextus nélkül (önálló használat, tesztek) az állapot helyi. A hibás mezőt tartalmazó csoport továbbra is magától kinyílik.
+
