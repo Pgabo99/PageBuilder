@@ -182,3 +182,9 @@ Közös design tokenek CSS változókban; a vászon és a publikált kimenet azo
 - A `NestedComponentList` az oszlopok és a részek közös beágyazott listája (szerkesztés, fel/le, másolás, törlés, hozzáadás). A konténer (oszlop, accordion) nyitva marad, amíg az aktív elem a beágyazottak egyike (`holdsComponent`).
 - Az előnézet rekurzív; a beágyazott elemre kattintás a beágyazott elemet jelöli ki.
 
+### Beszúrás (`insertAt`)
+
+- A `utils/components.ts` tiszta, immutábilis `insertAt(content, path, component)` és `insertionError(content, path, type)` függvénye adja a beszúrás szabályait. A `path`: `{ parentId: string | null; slot?: string; index: number }`; a `slot` az oszlop vagy az accordion-rész azonosítója (a tömbindexek húzás és mozgatás közben eltolódnak).
+- Szabályok (a backenddel összhangban): oszlopba nem tehető oszlopkonténer és lábléc, accordion részbe oszlopkonténer, accordion és lábléc sem; oszlop és rész legfeljebb 20, az oldal legfeljebb 100 komponenst tartalmazhat a beágyazottakkal együtt; oldalanként legfeljebb egy lábléc. Tiltott beszúrásnál az `insertAt` `null`-t ad, az `insertionError` magyar indoklást (a választó `disabled` tiltásához).
+- A `PageEditorView.add()` és a felső szintű választó tiltásai erre épülnek (viselkedés-megőrzően). A `NestedComponentList` egyelőre saját, azonos szabályú logikát használ; a vizuális mód beszúrási pontjai (#300) közös útvonalon az `insertAt`-ot hívják.
+

@@ -661,3 +661,141 @@ export function moveItem<T>(list: readonly T[], from: number, to: number): T[] {
   next.splice(to, 0, item as T)
   return next
 }
+
+/** Az oldalon legfeljebb ennyi komponens lehet a beágyazottakkal együtt (a backend `PageContentRules::MAX_COMPONENTS`-ával azonos). */
+export const MAX_PAGE_COMPONENTS = 100
+
+/**
+ * A beszúrás helye: `parentId` nélkül a legfelső szint; oszlopkonténernél a `slot` az oszlop, accordionnál a rész
+ * azonosítója (a tömbindexek húzás és mozgatás közben eltolódnak, az azonosítók nem).
+ */
+export interface InsertPath {
+  parentId: string | null
+  slot?: string
+  index: number
+}
+
+/** Az oldal összes komponense az oszlopokba és accordion részekbe ágyazottakkal együtt. */
+export function countComponents(content: readonly PageComponent[]): number {
+  let count = 0
+  for (const component of content) {
+    count++
+    if (component.type === 'columns') {
+      count += component.columns.reduce((sum, column) => sum + column.items.length, 0)
+    } else if (component.type === 'accordion') {
+      count += component.items.reduce((sum, part) => sum + (part.components?.length ?? 0), 0)
+    }
+  }
+  return count
+}
+
+/** A cél lista (és a beágyazás szabályai) a beszúrás helyén; `null`, ha a hely nem létezik. */
+function targetList(
+  content: readonly PageComponent[],
+  path: InsertPath,
+): {
+  items: readonly PageComponent[]
+  excluded: readonly string[]
+  max: number
+  full: string
+} | null {
+  if (path.parentId === null) {
+    return { items: content, excluded: [], max: MAX_PAGE_COMPONENTS, full: '' }
+  }
+  const parent = content.find((component) => component.id === path.parentId)
+  if (parent?.type === 'columns') {
+    const column = parent.columns.find((item) => item.id === path.slot)
+    return column
+      ? {
+          items: column.items,
+          excluded: NESTED_EXCLUDED_TYPES,
+          max: MAX_COLUMN_ITEMS,
+          full: `Egy oszlopban legfeljebb ${MAX_COLUMN_ITEMS} elem lehet.`,
+        }
+      : null
+  }
+  if (parent?.type === 'accordion') {
+    const part = parent.items.find((item) => item.id === path.slot)
+    return part
+      ? {
+          items: part.components ?? [],
+          excluded: GROUP_EXCLUDED_TYPES,
+          max: MAX_GROUP_ITEMS,
+          full: `Egy részben legfeljebb ${MAX_GROUP_ITEMS} komponens lehet.`,
+        }
+      : null
+  }
+  return null
+}
+
+/** A beszúrás tiltásának magyar indoka, vagy `null`, ha a típus az adott helyre tehető (a backend szabályaival összhangban). */
+export function insertionError(
+  content: readonly PageComponent[],
+  path: InsertPath,
+  type: ComponentType,
+): string | null {
+  const target = targetList(content, path)
+  if (!target) {
+    // Az oszlopba ágyazott accordion részeibe nem kerülhet komponens (egy beágyazási szint).
+    const nestedAccordion = content.some(
+      (component) =>
+        component.type === 'columns' &&
+        component.columns.some((column) =>
+          column.items.some((item) => item.type === 'accordion' && item.id === path.parentId),
+        ),
+    )
+    return nestedAccordion
+      ? 'Oszlopba ágyazott accordion részeibe nem tehető komponens.'
+      : 'A beszúrási hely nem található.'
+  }
+  if (countComponents(content) >= MAX_PAGE_COMPONENTS) {
+    return `Az oldalon legfeljebb ${MAX_PAGE_COMPONENTS} komponens lehet.`
+  }
+  if (target.excluded.includes(type)) return 'Ez a komponens ide nem tehető.'
+  if (path.parentId !== null && target.items.length >= target.max) return target.full
+  if (type === 'footer' && content.some((component) => component.type === 'footer')) {
+    return 'Oldalanként legfeljebb egy lábléc lehet.'
+  }
+  return null
+}
+
+/**
+ * Az elem beszúrása a megadott helyre (az index a lista hosszára szorítva); a bemenetet nem módosítja.
+ * Tiltott beszúrásnál (lásd `insertionError`) `null` a visszatérési érték, a tartalom nem változik.
+ */
+export function insertAt(
+  content: readonly PageComponent[],
+  path: InsertPath,
+  component: PageComponent,
+): PageComponent[] | null {
+  if (insertionError(content, path, component.type) !== null) return null
+  const place = <T>(list: readonly T[], item: T): T[] => {
+    const index = Math.min(Math.max(path.index, 0), list.length)
+    return [...list.slice(0, index), item, ...list.slice(index)]
+  }
+
+  if (path.parentId === null) return place(content, component)
+
+  return content.map((parent) => {
+    if (parent.id !== path.parentId) return parent
+    if (parent.type === 'columns') {
+      return {
+        ...parent,
+        columns: parent.columns.map((column) =>
+          column.id === path.slot ? { ...column, items: place(column.items, component) } : column,
+        ),
+      }
+    }
+    if (parent.type === 'accordion') {
+      return {
+        ...parent,
+        items: parent.items.map((part) =>
+          part.id === path.slot
+            ? { ...part, components: place(part.components ?? [], component) }
+            : part,
+        ),
+      }
+    }
+    return parent
+  })
+}
