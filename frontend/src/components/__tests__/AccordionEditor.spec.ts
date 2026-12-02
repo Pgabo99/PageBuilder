@@ -193,4 +193,23 @@ describe('AccordionEditor', () => {
       expect(wrapper.text()).toContain('Hibás mező')
     })
   })
+
+  it('az accordion részeinek beágyazott elemein nincs oszlopok közti áthelyezés', async () => {
+    const wrapper = mount(AccordionEditor, {
+      props: {
+        modelValue: reactive([{ ...item(1), components: [{ id: 'd', type: 'divider' as const }] }]),
+        errors: {},
+        parentId: 'acc',
+        allowComponents: true,
+      },
+    })
+    await vi.dynamicImportSettled()
+    await flushPromises()
+
+    await wrapper
+      .find('[data-nested-component-id] button[aria-label="További műveletek"]')
+      .trigger('click')
+
+    expect(wrapper.text()).not.toContain('Áthelyezés')
+  })
 })
