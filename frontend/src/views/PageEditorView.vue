@@ -152,6 +152,7 @@ function toggleComponent(component: PageComponent): void {
 
 // A beágyazott (oszlopokban lévő) szerkesztők az aktív elemet a közös kontextuson át kezelik.
 provide(editorContextKey, {
+  groupState: new Map<string, boolean>(),
   activeId,
   toggle: toggleActive,
   activate: (id, focusField) => void activate(id, focusField),
