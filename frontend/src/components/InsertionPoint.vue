@@ -108,6 +108,11 @@ function onDrop(event: DragEvent): void {
   if (Number.isInteger(from)) emit('move', from, props.path)
 }
 
+// Tab-bal (vagy bármi mással) a ponton kívülre lépve a választó bezárul; a fókusz ilyenkor nem kerül vissza a gombra.
+function onFocusOut(event: FocusEvent): void {
+  if (open.value && !root.value?.contains(event.relatedTarget as Node | null)) close()
+}
+
 function onPointerDown(event: PointerEvent): void {
   if (open.value && root.value && !root.value.contains(event.target as Node)) close()
 }
@@ -123,6 +128,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown)
     :class="{ 'insertion-point--open': open, 'insertion-point--over': over }"
     @click.stop
     @keydown.esc.stop="close(true)"
+    @focusout="onFocusOut"
     @dragenter="onDragOver"
     @dragover="onDragOver"
     @dragleave="onDragLeave"

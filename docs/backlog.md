@@ -33,4 +33,3 @@ A beadandó után, igény szerint. A részletes, bővített terv a `docs/` több
 - Publikálási előzménylista (több korábbi publikálás): az API jelenleg csak a legutóbbi állapotot adja; backend- és adatmodell-változtatást igényel.
 - Beágyazott húzás a vizuális módban (oszlopok és accordion részek közti áthelyezés húzással, #304); a legfelső szintű húzás és a menüből való áthelyezés kész.
 - Belépési animáció görgetésre indítva (IntersectionObserver vagy `animation-timeline: view()`); CSP-kompatibilis, külső statikus fájl kell.
-- Vizuális mód: a beszúrási pont választója Tab-bal elhagyva nyitva marad (nincs `focusout`-zárás), több pont is lehet nyitva egyszerre.

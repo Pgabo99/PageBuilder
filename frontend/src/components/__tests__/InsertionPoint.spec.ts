@@ -61,6 +61,24 @@ describe('InsertionPoint', () => {
     wrapper.unmount()
   })
 
+  it('a ponton kívülre lépő fókusz (Tab) bezárja, a belső fókuszváltás nem', async () => {
+    const wrapper = await open([])
+    const outside = document.createElement('button')
+    document.body.append(outside)
+
+    await wrapper
+      .find('.picker__search')
+      .trigger('focusout', { relatedTarget: wrapper.find('.picker__category').element })
+    expect(wrapper.find('.picker').exists()).toBe(true)
+
+    await wrapper.find('.picker__search').trigger('focusout', { relatedTarget: outside })
+    await flushPromises()
+    expect(wrapper.find('.picker').exists()).toBe(false)
+    expect(wrapper.find('.insertion-point__btn').attributes('aria-expanded')).toBe('false')
+    outside.remove()
+    wrapper.unmount()
+  })
+
   it('a második láblécet indoklással letiltja', async () => {
     const wrapper = await open([footer])
     const button = item(wrapper, 'Lábléc')
