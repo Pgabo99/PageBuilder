@@ -15,12 +15,14 @@ import {
 // Kategorizált, kereshető, összecsukható komponensválasztó. Bemenet: a típusok és a letiltottak indoklással;
 // kimenet: a kiválasztott típus (a pozícionálás a hívó dolga). A kategóriák nyitott állapota lokális, a keresés
 // alatt a találatot tartalmazók nyitva vannak, a keresés törlése után az előző állapot áll vissza.
-// `inline`: állandóan nyitott panel (oldalsáv) kapcsoló nélkül, választás után sem zár; az elemek húzhatók
+// `inline`: állandóan nyitott panel (oldalsáv, beszúrási pont) kapcsoló nélkül, választás után sem zár.
+// `draggable`: az elemek húzhatók
 // (a típus a `dataTransfer`-ben `COMPONENT_DRAG_TYPE` alatt), a `select` (kattintás, billentyű) változatlanul működik.
 const props = defineProps<{
   types: readonly ComponentTypeInfo[]
   disabled?: Partial<Record<ComponentType, string>>
   inline?: boolean
+  draggable?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -81,9 +83,11 @@ function choose(type: ComponentType): void {
   close()
 }
 
-// A húzható elem a `<li>` (a Firefox a `<button>`-t nem húzza); az egyedi MIME nem íródik be szövegmezőbe.
+// A húzható elem a `<li>`: a böngészők (Firefox, Chromium) `<button>`-ról nem indítanak húzást, ezért húzható módban a
+// gomb nem kap egérkövetést (a `li` kapja a kattintást és a húzást), a billentyűzet a gombon marad. Az egyedi MIME
+// nem íródik be szövegmezőbe.
 function onDragStart(type: ComponentType, event: DragEvent): void {
-  if (!props.inline) return
+  if (!props.draggable) return
   if (event.dataTransfer) {
     event.dataTransfer.effectAllowed = 'copy'
     event.dataTransfer.setData(COMPONENT_DRAG_TYPE, type)
@@ -170,13 +174,14 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown)
             </button>
           </h3>
           <AppCollapse :id="`${uid}-${group.id}`" :open="isOpen(group.id)">
-            <ul class="picker__items">
+            <ul class="picker__items" :class="{ 'picker__items--draggable': draggable }">
               <li
                 v-for="item in group.items"
                 :key="item.type"
-                :draggable="inline ? !disabled?.[item.type] : undefined"
+                :draggable="draggable ? !disabled?.[item.type] : undefined"
+                @click="draggable && choose(item.type)"
                 @dragstart="onDragStart(item.type, $event)"
-                @dragend="inline && emit('dragend')"
+                @dragend="draggable && emit('dragend')"
               >
                 <button
                   class="picker__item"
@@ -184,7 +189,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown)
                   :disabled="Boolean(disabled?.[item.type])"
                   :aria-describedby="disabled?.[item.type] ? `${uid}-${item.type}-why` : undefined"
                   data-nav
-                  @click="choose(item.type)"
+                  @click="!draggable && choose(item.type)"
                 >
                   <AppIcon :name="item.icon" kind="type" />
                   <span class="picker__label">{{ item.label }}</span>
@@ -279,6 +284,15 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown)
   transition: border-color var(--motion-fast) var(--ease);
 }
 
+.picker__items--draggable > li {
+  cursor: grab;
+}
+
+.picker__items--draggable .picker__item {
+  pointer-events: none;
+}
+
+.picker__items--draggable > li:hover .picker__item:not(:disabled),
 .picker__item:hover:not(:disabled) {
   border-color: var(--color-primary);
 }

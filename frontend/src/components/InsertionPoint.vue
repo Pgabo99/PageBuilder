@@ -4,7 +4,13 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useTemplate
 import AppIcon from '@/components/AppIcon.vue'
 import ComponentPicker from '@/components/ComponentPicker.vue'
 import type { ComponentType, PageComponent } from '@/types/content'
-import { componentTypes, insertionError, type InsertPath } from '@/utils/components'
+import {
+  COMPONENT_DRAG_TYPE,
+  componentTypes,
+  insertionError,
+  MOVE_DRAG_TYPE,
+  type InsertPath,
+} from '@/utils/components'
 
 // Beszúrási pont a vizuális vásznon: a `+` gomb megnyitja a kategorizált választót (inline mód). A letiltott
 // típusok a beszúrás szabályaiból jönnek (`insertionError`: lábléc, korlátok, beágyazás), indoklással; a szerver is ellenőriz.
@@ -13,7 +19,11 @@ const props = defineProps<{
   content: readonly PageComponent[]
 }>()
 
-const emit = defineEmits<{ insert: [type: ComponentType, path: InsertPath] }>()
+const emit = defineEmits<{
+  insert: [type: ComponentType, path: InsertPath]
+  /** Átrendezés: a húzott legfelső szintű elem indexe és a cél. */
+  move: [from: number, path: InsertPath]
+}>()
 
 const uid = useId()
 const root = useTemplateRef<HTMLElement>('root')
@@ -54,6 +64,46 @@ function choose(type: ComponentType): void {
   close()
 }
 
+// Húzás-célpont: az oldalsávból húzott új komponens bárhova, a vásznon átrendezett elem csak a legfelső szintre
+// eshet. A húzott adat csak elengedéskor olvasható, ezért a szabályokat a befogadó (nézet) ellenőrzi.
+const over = ref(false)
+
+function accepts(event: DragEvent): boolean {
+  const types = Array.from(event.dataTransfer?.types ?? [])
+  return (
+    types.includes(COMPONENT_DRAG_TYPE) ||
+    (types.includes(MOVE_DRAG_TYPE) && props.path.parentId === null)
+  )
+}
+
+function onDragOver(event: DragEvent): void {
+  if (!accepts(event)) return
+  event.preventDefault()
+  if (event.dataTransfer) {
+    event.dataTransfer.dropEffect = event.dataTransfer.types.includes(MOVE_DRAG_TYPE)
+      ? 'move'
+      : 'copy'
+  }
+  over.value = true
+}
+
+function onDragLeave(event: DragEvent): void {
+  if (!root.value?.contains(event.relatedTarget as Node | null)) over.value = false
+}
+
+function onDrop(event: DragEvent): void {
+  over.value = false
+  if (!accepts(event)) return
+  event.preventDefault()
+  const type = event.dataTransfer?.getData(COMPONENT_DRAG_TYPE)
+  if (type) {
+    emit('insert', type as ComponentType, props.path)
+    return
+  }
+  const from = Number(event.dataTransfer?.getData(MOVE_DRAG_TYPE))
+  if (Number.isInteger(from)) emit('move', from, props.path)
+}
+
 function onPointerDown(event: PointerEvent): void {
   if (open.value && root.value && !root.value.contains(event.target as Node)) close()
 }
@@ -66,9 +116,13 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown)
   <div
     ref="root"
     class="insertion-point"
-    :class="{ 'insertion-point--open': open }"
+    :class="{ 'insertion-point--open': open, 'insertion-point--over': over }"
     @click.stop
     @keydown.esc.stop="close(true)"
+    @dragenter="onDragOver"
+    @dragover="onDragOver"
+    @dragleave="onDragLeave"
+    @drop="onDrop"
   >
     <button
       ref="trigger"
@@ -138,9 +192,17 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown)
 
 .insertion-point:hover .insertion-point__btn,
 .insertion-point__btn:focus-visible,
-.insertion-point--open .insertion-point__btn {
+.insertion-point--open .insertion-point__btn,
+.insertion-point--over .insertion-point__btn {
   color: var(--color-primary);
   opacity: 1;
+}
+
+/* Húzás közben a célpont kiemelt, magasabb sáv: biztosabb a találat. */
+.insertion-point--over .insertion-point__btn {
+  min-height: 2.5rem;
+  background: var(--state-hover);
+  border-radius: var(--radius);
 }
 
 @media (pointer: coarse) {

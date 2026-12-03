@@ -383,6 +383,19 @@ export interface ComponentTypeInfo {
 /** A komponensválasztóból húzott típus `dataTransfer`-kulcsa (egyedi MIME, a belső átrendezéstől megkülönböztetve). */
 export const COMPONENT_DRAG_TYPE = 'application/x-pagebuilder-component'
 
+/** A vásznon átrendezett elem `dataTransfer`-kulcsa (az érték a legfelső szintű elem indexe). */
+export const MOVE_DRAG_TYPE = 'application/x-pagebuilder-move'
+
+/**
+ * Egy legfelső szintű elem áthelyezése a `gap` beszúrási pontra (a tartalomtömb indexe az elemek között: 0..hossz).
+ * Az eredmény az elem új indexe, vagy `null`, ha a mozgás nem változtat a sorrenden vagy érvénytelen.
+ */
+export function moveToGap(length: number, from: number, gap: number): number | null {
+  if (!Number.isInteger(from) || from < 0 || from >= length) return null
+  const to = gap > from ? gap - 1 : gap
+  return to === from || to < 0 || to >= length ? null : to
+}
+
 export const componentCategories: { id: ComponentCategory; label: string }[] = [
   { id: 'basic', label: 'Alapelemek' },
   { id: 'layout', label: 'Elrendezés' },

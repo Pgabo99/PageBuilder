@@ -165,7 +165,7 @@ describe('ComponentPicker', () => {
 describe('ComponentPicker inline mód', () => {
   async function mountInline(props: Record<string, unknown> = {}) {
     const wrapper = mount(ComponentPicker, {
-      props: { types: componentTypes, inline: true, ...props },
+      props: { types: componentTypes, inline: true, draggable: true, ...props },
       attachTo: document.body,
     })
     await flushPromises()
@@ -238,6 +238,18 @@ describe('ComponentPicker inline mód', () => {
 
     await item.trigger('dragend')
     expect(wrapper.emitted('dragend')).toHaveLength(1)
+    wrapper.unmount()
+  })
+
+  it('inline mód húzás nélkül (beszúrási pont): az elemek nem húzhatók, a gomb kattintható', async () => {
+    const wrapper = await mountInline({ draggable: false })
+    const li = wrapper.find('.picker__items li')
+
+    expect(li.attributes('draggable')).toBeUndefined()
+    await li.trigger('dragstart', { dataTransfer: { setData: () => undefined } })
+    expect(wrapper.emitted('dragstart')).toBeUndefined()
+    await wrapper.find('.picker__item').trigger('click')
+    expect(wrapper.emitted('select')).toHaveLength(1)
     wrapper.unmount()
   })
 

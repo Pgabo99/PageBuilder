@@ -15,7 +15,7 @@ defineProps<{
   disabled?: Partial<Record<ComponentType, string>>
 }>()
 
-defineEmits<{ add: [type: ComponentType] }>()
+defineEmits<{ add: [type: ComponentType]; dragstart: [type: ComponentType]; dragend: [] }>()
 
 const uid = useId()
 // A nyitott állapot a nézetben él: az oldalváltás újratöltése nem állítja vissza.
@@ -54,9 +54,12 @@ const open = defineModel<boolean>('open', { default: true })
           <h2 :id="`${uid}-add`" class="editor-sidebar__heading">Elem hozzáadása</h2>
           <ComponentPicker
             inline
+            draggable
             :types="componentTypes"
             :disabled="disabled"
             @select="$emit('add', $event)"
+            @dragstart="$emit('dragstart', $event)"
+            @dragend="$emit('dragend')"
           />
         </section>
       </div>
