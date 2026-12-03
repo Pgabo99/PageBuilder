@@ -33,3 +33,5 @@ Belépési animáció (#204): `belepesi-animacio/` – az „Animáció” csopo
 Összecsukható csoportok (#206): `accordion-csoportok/` – szerkesztő és előnézet (ikon, alapból nyitott rész, exkluzív mód, beágyazott komponensek), világos/sötét.
 
 Oszlopok közti áthelyezés (#286): `oszlopok-athelyezes/` – az „Áthelyezés: N. oszlopba” menüelem világos/sötét témában.
+
+Vizuális szerkesztő (#154): `visual-editor/` – a kétoszlopos (`columns-*`) és a vizuális (`visual-*`) mód világos/sötét témában, asztali (1280 px) és mobil (390 px) nézetben; a vizuális képeken az oldalsáv (mobilon összecsukva), a `+` beszúrási pontok és a kijelölt elem alatti szerkesztő látszik (demó adat).
