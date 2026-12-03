@@ -380,6 +380,9 @@ export interface ComponentTypeInfo {
   category: ComponentCategory
 }
 
+/** A komponensválasztóból húzott típus `dataTransfer`-kulcsa (egyedi MIME, a belső átrendezéstől megkülönböztetve). */
+export const COMPONENT_DRAG_TYPE = 'application/x-pagebuilder-component'
+
 export const componentCategories: { id: ComponentCategory; label: string }[] = [
   { id: 'basic', label: 'Alapelemek' },
   { id: 'layout', label: 'Elrendezés' },

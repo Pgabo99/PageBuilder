@@ -5,6 +5,7 @@ import AppCollapse from '@/components/AppCollapse.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import type { ComponentType } from '@/types/content'
 import {
+  COMPONENT_DRAG_TYPE,
   componentCategories,
   normalizeSearch,
   type ComponentCategory,
@@ -14,12 +15,19 @@ import {
 // Kategorizált, kereshető, összecsukható komponensválasztó. Bemenet: a típusok és a letiltottak indoklással;
 // kimenet: a kiválasztott típus (a pozícionálás a hívó dolga). A kategóriák nyitott állapota lokális, a keresés
 // alatt a találatot tartalmazók nyitva vannak, a keresés törlése után az előző állapot áll vissza.
+// `inline`: állandóan nyitott panel (oldalsáv) kapcsoló nélkül, választás után sem zár; az elemek húzhatók
+// (a típus a `dataTransfer`-ben `COMPONENT_DRAG_TYPE` alatt), a `select` (kattintás, billentyű) változatlanul működik.
 const props = defineProps<{
   types: readonly ComponentTypeInfo[]
   disabled?: Partial<Record<ComponentType, string>>
+  inline?: boolean
 }>()
 
-const emit = defineEmits<{ select: [type: ComponentType] }>()
+const emit = defineEmits<{
+  select: [type: ComponentType]
+  dragstart: [type: ComponentType]
+  dragend: []
+}>()
 
 const uid = useId()
 const root = useTemplateRef<HTMLElement>('root')
@@ -61,6 +69,7 @@ function toggle(): void {
 }
 
 function close(focusTrigger = false): void {
+  if (props.inline) return
   open.value = false
   query.value = ''
   if (focusTrigger) trigger.value?.focus()
@@ -72,9 +81,24 @@ function choose(type: ComponentType): void {
   close()
 }
 
+function onDragStart(type: ComponentType, event: DragEvent): void {
+  if (props.disabled?.[type]) {
+    event.preventDefault()
+    return
+  }
+  if (event.dataTransfer) {
+    event.dataTransfer.effectAllowed = 'copy'
+    event.dataTransfer.setData(COMPONENT_DRAG_TYPE, type)
+    // Egyes böngészők adat nélkül nem indítanak húzást.
+    event.dataTransfer.setData('text/plain', type)
+  }
+  emit('dragstart', type)
+}
+
 // Nyilak: a látható (nem összecsukott) kezelőelemek között léptet.
 function onKeydown(event: KeyboardEvent): void {
   if (event.key === 'Escape') {
+    if (props.inline) return
     event.preventDefault()
     close(true)
     return
@@ -96,6 +120,7 @@ function onPointerDown(event: PointerEvent): void {
 }
 
 async function focusSearch(): Promise<void> {
+  if (props.inline) return
   await nextTick()
   search.value?.focus()
 }
@@ -107,6 +132,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown)
 <template>
   <div ref="root" class="picker" @keydown="onKeydown">
     <button
+      v-if="!inline"
       ref="trigger"
       class="btn btn--secondary picker__trigger"
       type="button"
@@ -118,7 +144,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown)
       + Elem hozzáadása
     </button>
 
-    <AppCollapse :id="`${uid}-panel`" :open="open" @opened="focusSearch">
+    <AppCollapse :id="`${uid}-panel`" :open="inline || open" @opened="focusSearch">
       <div class="picker__panel" role="group" aria-label="Komponens hozzáadása">
         <input
           ref="search"
@@ -155,8 +181,11 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown)
                   type="button"
                   :disabled="Boolean(disabled?.[item.type])"
                   :aria-describedby="disabled?.[item.type] ? `${uid}-${item.type}-why` : undefined"
+                  :draggable="inline ? true : undefined"
                   data-nav
                   @click="choose(item.type)"
+                  @dragstart="inline && onDragStart(item.type, $event)"
+                  @dragend="inline && emit('dragend')"
                 >
                   <AppIcon :name="item.icon" kind="type" />
                   <span class="picker__label">{{ item.label }}</span>

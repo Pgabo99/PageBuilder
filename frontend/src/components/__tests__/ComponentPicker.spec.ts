@@ -1,7 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 
-import { componentTypes } from '@/utils/components'
+import { COMPONENT_DRAG_TYPE, componentTypes } from '@/utils/components'
 
 import ComponentPicker from '../ComponentPicker.vue'
 
@@ -158,6 +158,82 @@ describe('ComponentPicker', () => {
     document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }))
     await flushPromises()
     expect(wrapper.find('.picker__panel').exists()).toBe(false)
+    wrapper.unmount()
+  })
+})
+
+describe('ComponentPicker inline mód', () => {
+  async function mountInline(props: Record<string, unknown> = {}) {
+    const wrapper = mount(ComponentPicker, {
+      props: { types: componentTypes, inline: true, ...props },
+      attachTo: document.body,
+    })
+    await flushPromises()
+    return wrapper
+  }
+
+  it('kapcsoló nélkül mindig nyitva van, választás után és Escape-re sem zár', async () => {
+    const wrapper = await mountInline()
+
+    expect(wrapper.find('.picker__trigger').exists()).toBe(false)
+    expect(wrapper.find('.picker__panel').exists()).toBe(true)
+
+    await wrapper.find('.picker__item').trigger('click')
+    expect(wrapper.emitted('select')).toHaveLength(1)
+    await wrapper.find('.picker').trigger('keydown', { key: 'Escape' })
+    await flushPromises()
+    expect(wrapper.find('.picker__panel').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('a kereső és a kategóriák inline módban is működnek', async () => {
+    const wrapper = await mountInline()
+
+    await wrapper.find('.picker__search').setValue('szöveg')
+    expect(wrapper.findAll('.picker__label').length).toBeGreaterThan(0)
+    expect(wrapper.findAll('.picker__label').length).toBeLessThan(componentTypes.length)
+    wrapper.unmount()
+  })
+
+  it('a letiltott elem indoklással tiltott marad, nem választható', async () => {
+    const wrapper = await mountInline({ disabled: { divider: 'Betelt.' } })
+    const item = wrapper
+      .findAll('.picker__item')
+      .find((b) => b.find('.picker__label').text() === 'Elválasztó')!
+
+    expect(item.attributes('disabled')).toBeDefined()
+    expect(wrapper.find('.picker__why').text()).toBe('Betelt.')
+    await item.trigger('click')
+    expect(wrapper.emitted('select')).toBeUndefined()
+    wrapper.unmount()
+  })
+
+  it('az elemek húzhatók: dragstart a típust a dataTransferbe írja és jelez, dragend jelez', async () => {
+    const wrapper = await mountInline()
+    const item = wrapper.find('.picker__item')
+    const data = new Map<string, string>()
+    const dataTransfer = {
+      effectAllowed: '',
+      setData: (key: string, value: string) => data.set(key, value),
+    }
+
+    expect(item.attributes('draggable')).toBe('true')
+    await item.trigger('dragstart', { dataTransfer })
+    expect(wrapper.emitted('dragstart')).toHaveLength(1)
+    const type = wrapper.emitted('dragstart')![0]![0]
+    expect(data.get(COMPONENT_DRAG_TYPE)).toBe(type)
+
+    await item.trigger('dragend')
+    expect(wrapper.emitted('dragend')).toHaveLength(1)
+    wrapper.unmount()
+  })
+
+  it('az alapmód elemei nem húzhatók', async () => {
+    const wrapper = await mountPicker()
+
+    expect(wrapper.find('.picker__item').attributes('draggable')).toBeUndefined()
+    await wrapper.find('.picker__item').trigger('dragstart')
+    expect(wrapper.emitted('dragstart')).toBeUndefined()
     wrapper.unmount()
   })
 })
