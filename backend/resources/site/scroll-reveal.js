@@ -18,7 +18,8 @@
           observer.unobserve(entry.target)
         })
       },
-      { threshold: 0.15 },
+      // Küszöb nélkül, alsó peremmel: a nagyon magas elem is megjelenik, amint a képernyő aljához ér.
+      { rootMargin: '0px 0px -10% 0px' },
     )
     targets.forEach(function (target) {
       observer.observe(target)

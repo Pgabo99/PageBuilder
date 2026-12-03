@@ -30,11 +30,11 @@ export type HeadingSize = 'small' | 'medium' | 'large' | 'xlarge'
 export type HeadingAlign = 'left' | 'center' | 'right'
 export type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6
 
-/** A publikált oldalon oldalbetöltéskor lejátszott belépési animáció (a lábléc kivételével minden komponensen); üres: nincs. */
+/** A publikált oldalon lejátszott belépési animáció (a lábléc kivételével minden komponensen); üres: nincs. */
+export type EntranceAnimation = 'fade-in' | 'slide-up' | 'slide-left' | 'slide-right' | 'scale-in'
+
 /** Az animáció indítása: oldalbetöltéskor (alapértelmezett) vagy amikor az elem láthatóvá válik. */
 export type AnimationTrigger = 'load' | 'scroll'
-
-export type EntranceAnimation = 'fade-in' | 'slide-up' | 'slide-left' | 'slide-right' | 'scale-in'
 
 export interface HeadingComponent {
   id: string
