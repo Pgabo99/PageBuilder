@@ -6,7 +6,7 @@ import { ValidationError } from '@/api/client'
 import { pagesApi } from '@/api/pages'
 import { websitesApi } from '@/api/websites'
 import { usePageEditor, type SaveFailure } from '@/composables/usePageEditor'
-import type { Page, PagePayload, Website } from '@/types/content'
+import type { Page, PageComponent, PagePayload, Website } from '@/types/content'
 
 vi.mock('@/api/pages', () => ({
   pagesApi: {
@@ -109,6 +109,29 @@ describe('usePageEditor', () => {
     expect(editor.add('footer')).toBeNull()
     expect(JSON.stringify(editor.form.content)).toBe(before)
     expect(editor.topLevelDisabled.value.footer).toBeTruthy()
+  })
+
+  it('az insert beágyazva is beszúr, szabálysértésnél nem módosít', async () => {
+    const editor = setup([
+      {
+        id: 'c',
+        type: 'columns',
+        columns: [
+          { id: 'c1', items: [] },
+          { id: 'c2', items: [] },
+        ],
+      },
+    ])
+    await editor.load()
+
+    const id = editor.insert('heading', { parentId: 'c', slot: 'c2', index: 0 })
+    const columns = editor.form.content[0] as Extract<PageComponent, { type: 'columns' }>
+    expect(columns.columns[1]!.items.map((item) => item.id)).toEqual([id])
+
+    const before = JSON.stringify(editor.form.content)
+    expect(editor.insert('columns', { parentId: 'c', slot: 'c1', index: 0 })).toBeNull()
+    expect(editor.insert('heading', { parentId: 'nincs', slot: 'x', index: 0 })).toBeNull()
+    expect(JSON.stringify(editor.form.content)).toBe(before)
   })
 
   it('a kijelölés váltása: ismételt kattintás a szülőre (vagy semmire) lép', () => {

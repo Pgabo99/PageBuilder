@@ -192,3 +192,11 @@ Közös design tokenek CSS változókban; a vászon és a publikált kimenet azo
 - Szabályok (a backenddel összhangban): oszlopba nem tehető oszlopkonténer és lábléc, accordion részbe oszlopkonténer, accordion és lábléc sem; oszlop és rész legfeljebb 20, az oldal legfeljebb 100 komponenst tartalmazhat a beágyazottakkal együtt; oldalanként legfeljebb egy lábléc. Tiltott beszúrásnál az `insertAt` `null`-t ad, az `insertionError` magyar indoklást (a választó `disabled` tiltásához).
 - A `PageEditorView.add()` és a felső szintű választó tiltásai erre épülnek (viselkedés-megőrzően). A `NestedComponentList` egyelőre saját, azonos szabályú logikát használ; a vizuális mód beszúrási pontjai (#300) közös útvonalon az `insertAt`-ot hívják.
 
+
+### Szerkesztési módok (kétoszlopos, vizuális)
+
+- Két nézet ugyanazon az adatmodellen: a `usePageEditor` adja az állapotot (`form`, mentés, aktív elem, lista-műveletek), a `PageEditorView` csak nézet-állapotot és DOM-ot (fókusz, húzás) tart. A módváltás nem újramountol és nem veszít adatot.
+- `useEditorMode`: alapértelmezett a kétoszlopos mód; a választás `localStorage`-ban él (`editor-mode`, try/catch, hibás érték → kétoszlopos). A `VISUAL_MODE_AVAILABLE` (`editorModeAvailability.ts`) rejti a váltót és a vizuális módot, ha ki kell vezetni.
+- A vizuális vászon a `PagePreview` `interactive` + `insertable` módja: fókuszálható elemek (levél: `role="button"`, `aria-pressed`; konténer: `role="group"`), Enter/szóköz kijelöl; a kijelölt legfelső szintű elem alatt az `after-item` slotban a `ComponentEditor` áll (a beágyazottak a konténer szerkesztőjében). Az `activate` ilyenkor a `data-editor-id` jelölőt keresi.
+- Beszúrási pontok (`InsertionPoint`): minden elem előtt/között/után, üres oszlopban és accordion részben is; a lábléc mögött nincs pont (`path.index` a tartalomtömb indexe). A kategorizált `ComponentPicker` `inline` módban nyílik; a letiltott típusok indoklása az `insertionError`-ból jön. Érintőképernyőn (`pointer: coarse`) mindig látszik, 44 px magas.
+- Egyelőre nincs: a vászon húzása (#302) és az oldalsáv (#301).

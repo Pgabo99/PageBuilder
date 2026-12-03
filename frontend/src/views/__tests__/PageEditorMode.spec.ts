@@ -216,5 +216,97 @@ describe('PageEditorView szerkesztési mód', () => {
       expect(panels(wrapper).map((panel) => panel.attributes('data-editor-id'))).toEqual(['b'])
       expect(wrapper.text()).toContain('Kötelező.')
     })
+
+    describe('beszúrási pontok', () => {
+      const points = (wrapper: VueWrapper) => wrapper.findAll('.insertion-point__btn')
+
+      async function insertAt(wrapper: VueWrapper, index: number, label: string) {
+        await points(wrapper)[index]!.trigger('click')
+        await flushPromises()
+        await wrapper
+          .findAll('.insertion-point .picker__item')
+          .find((b) => b.find('.picker__label').text() === label)!
+          .trigger('click')
+        await flushPromises()
+      }
+
+      it('minden elem előtt, között és mögött van beszúrási pont', async () => {
+        const wrapper = await visual()
+
+        expect(points(wrapper)).toHaveLength(3)
+      })
+
+      it('felül, között és alul is beszúr, az új elem kijelölt és szerkeszthető', async () => {
+        const wrapper = await visual()
+
+        await insertAt(wrapper, 0, 'Elválasztó')
+        const order = () =>
+          wrapper
+            .findAll('.visual-editor .preview__item')
+            .map((el) => el.attributes('data-component-id'))
+        expect(order()).toHaveLength(3)
+        expect(order().slice(1)).toEqual(['a', 'b'])
+        expect(panels(wrapper)).toHaveLength(1)
+        expect(panels(wrapper)[0]!.attributes('data-editor-id')).toBe(order()[0])
+
+        await insertAt(wrapper, 2, 'Elválasztó')
+        expect(order()).toHaveLength(4)
+        expect(order()[2]).not.toBe('b')
+        expect(order()[3]).toBe('b')
+        expect(wrapper.text()).toContain('Nem mentett módosítások')
+
+        await insertAt(wrapper, 4, 'Elválasztó')
+        expect(order()).toHaveLength(5)
+        expect(order()[4]).not.toBe('b')
+      })
+
+      it('oszlopban és accordion részben a megfelelő helyre szúr', async () => {
+        vi.mocked(pagesApi.get).mockResolvedValue({
+          ...structuredClone(page),
+          content: [
+            {
+              id: 'c',
+              type: 'columns',
+              columns: [
+                { id: 'c1', items: [] },
+                { id: 'c2', items: [] },
+              ],
+            },
+            {
+              id: 'acc',
+              type: 'accordion',
+              items: [{ id: 'p1', title: 'Rész', text: 'Szöveg', components: [] }],
+            },
+          ],
+        })
+        const wrapper = await visual()
+
+        // Pontok: felül, oszlop 1, oszlop 2, oszlopok után, accordion rész, alul.
+        expect(points(wrapper)).toHaveLength(6)
+        await insertAt(wrapper, 2, 'Elválasztó')
+        const second = wrapper.findAll('.visual-editor .preview__column')[1]!
+        expect(second.findAll('.preview__item')).toHaveLength(1)
+        expect(
+          wrapper.findAll('.visual-editor .preview__column')[0]!.find('.preview__item').exists(),
+        ).toBe(false)
+      })
+
+      it('a második láblécet a vásznon is letiltja', async () => {
+        vi.mocked(pagesApi.get).mockResolvedValue({
+          ...structuredClone(page),
+          content: [{ id: 'f', type: 'footer', copyright: '©', links: [] }],
+        })
+        const wrapper = await visual()
+
+        // A lábléc mögött nincs pont: csak a lábléc előtti.
+        expect(points(wrapper)).toHaveLength(1)
+        await points(wrapper)[0]!.trigger('click')
+        await flushPromises()
+        const footerItem = wrapper
+          .findAll('.insertion-point .picker__item')
+          .find((b) => b.find('.picker__label').text() === 'Lábléc')!
+        expect(footerItem.attributes('disabled')).toBeDefined()
+      })
+    })
   })
 })
