@@ -1,12 +1,15 @@
 <script setup lang="ts">
-import { ref, useId, watch } from 'vue'
+import { inject, ref, useId, watch } from 'vue'
 
 import AppCollapse from '@/components/AppCollapse.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import BadgeLabel from '@/components/BadgeLabel.vue'
+import { componentIdKey, useEditorContext } from '@/composables/useEditorContext'
 
 // Összecsukható beállítási csoport a komponensszerkesztőkben (az `AppCollapse`-ra épül). A hibás mezőt
 // tartalmazó csoport (`invalid`) magától kinyílik, zárt állapotban hibajelzés látszik a fejlécben.
+// A nyitott állapot a szerkesztői kontextusban megmarad (komponensenként és csoportcímenként), így a komponens
+// összecsukása és újranyitása után a csoportok ugyanúgy állnak; kontextus nélkül az állapot helyi.
 // A mezők kétoszlopos rácson állnak, ahol a szélesség engedi; a többsoros mezők teljes szélességűek.
 const props = withDefaults(defineProps<{ title: string; open?: boolean; invalid?: boolean }>(), {
   open: false,
@@ -14,7 +17,19 @@ const props = withDefaults(defineProps<{ title: string; open?: boolean; invalid?
 })
 
 const id = useId()
-const isOpen = ref(props.open || props.invalid)
+const state = useEditorContext().groupState
+const componentId = inject(componentIdKey, undefined)
+const key = (): string | null =>
+  state && componentId?.value ? `${componentId.value}:${props.title}` : null
+
+// A tárolt állapot az alapértelmezést írja felül, de a hibás mezőt tartalmazó csoport mindig nyitva indul.
+const stored = key() !== null ? state?.get(key()!) : undefined
+const isOpen = ref((stored ?? props.open) || props.invalid)
+
+watch(isOpen, (open) => {
+  const stateKey = key()
+  if (stateKey !== null) state?.set(stateKey, open)
+})
 
 watch(
   () => props.invalid,

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, useId } from 'vue'
+import { computed, provide, useId } from 'vue'
 
 import AccordionEditor from '@/components/AccordionEditor.vue'
 import ActionMenu from '@/components/ActionMenu.vue'
@@ -18,6 +18,7 @@ import SelectField from '@/components/SelectField.vue'
 import SocialEditor from '@/components/SocialEditor.vue'
 import SwitchField from '@/components/SwitchField.vue'
 import StatsEditor from '@/components/StatsEditor.vue'
+import { componentIdKey } from '@/composables/useEditorContext'
 import type { PageComponent } from '@/types/content'
 import {
   ALERT_VARIANTS,
@@ -67,6 +68,11 @@ defineEmits<{
 }>()
 
 const uid = useId()
+// A beállítási csoportok állapotkulcsához (a beágyazott szerkesztő a sajátját adja).
+provide(
+  componentIdKey,
+  computed(() => model.value.id),
+)
 const typeIcon = computed(
   () => componentTypes.find((item) => item.type === model.value.type)?.icon ?? 'type',
 )

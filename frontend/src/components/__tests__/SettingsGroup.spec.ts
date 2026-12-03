@@ -1,5 +1,8 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
+import { computed, defineComponent, h, provide, ref } from 'vue'
+
+import { componentIdKey, editorContextKey } from '@/composables/useEditorContext'
 
 import SettingsGroup from '../SettingsGroup.vue'
 
@@ -70,5 +73,85 @@ describe('SettingsGroup', () => {
     await flushPromises()
 
     expect(wrapper.find('.badge--danger').text()).toBe('Hibás mező')
+  })
+
+  describe('megőrzött állapot', () => {
+    // A szerkesztő környezetét játssza: közös csoportállapot és a komponens azonosítója.
+    const host = (state: Map<string, boolean> | undefined, id: string) =>
+      defineComponent({
+        setup() {
+          provide(editorContextKey, {
+            activeId: ref(null),
+            toggle: () => undefined,
+            activate: () => undefined,
+            groupState: state,
+          })
+          provide(
+            componentIdKey,
+            computed(() => id),
+          )
+          return () => h(SettingsGroup, { title: 'Megjelenés' }, slots)
+        },
+      })
+
+    it('az összecsukott (megszűnt) csoport újraépítéskor ugyanúgy nyitva áll', async () => {
+      const state = new Map<string, boolean>()
+      const first = mount(host(state, 'c1'))
+      await first.find('.settings-group__toggle').trigger('click')
+      expect(state.get('c1:Megjelenés')).toBe(true)
+      first.unmount()
+
+      const second = mount(host(state, 'c1'))
+      expect(second.find('.settings-group__toggle').attributes('aria-expanded')).toBe('true')
+    })
+
+    it('másik komponens csoportja és a bezárt csoport az alapállapotban indul', async () => {
+      const state = new Map<string, boolean>([['c1:Megjelenés', true]])
+
+      expect(
+        mount(host(state, 'c2')).find('.settings-group__toggle').attributes('aria-expanded'),
+      ).toBe('false')
+
+      const same = mount(host(state, 'c1'))
+      await same.find('.settings-group__toggle').trigger('click')
+      expect(state.get('c1:Megjelenés')).toBe(false)
+      same.unmount()
+      expect(
+        mount(host(state, 'c1')).find('.settings-group__toggle').attributes('aria-expanded'),
+      ).toBe('false')
+    })
+
+    it('a tárolt zárt állapot ellenére a hibás mezőt tartalmazó csoport nyitva indul', () => {
+      const state = new Map<string, boolean>([['c1:Megjelenés', false]])
+      const Invalid = defineComponent({
+        setup() {
+          provide(editorContextKey, {
+            activeId: ref(null),
+            toggle: () => undefined,
+            activate: () => undefined,
+            groupState: state,
+          })
+          provide(
+            componentIdKey,
+            computed(() => 'c1'),
+          )
+          return () => h(SettingsGroup, { title: 'Megjelenés', invalid: true }, slots)
+        },
+      })
+
+      expect(mount(Invalid).find('.settings-group__toggle').attributes('aria-expanded')).toBe(
+        'true',
+      )
+    })
+
+    it('kontextus (csoportállapot) nélkül a csoport helyi állapotú marad', async () => {
+      const wrapper = mount(host(undefined, 'c1'))
+      await wrapper.find('.settings-group__toggle').trigger('click')
+      expect(wrapper.find('.settings-group__toggle').attributes('aria-expanded')).toBe('true')
+
+      expect(
+        mount(host(undefined, 'c1')).find('.settings-group__toggle').attributes('aria-expanded'),
+      ).toBe('false')
+    })
   })
 })
