@@ -36,6 +36,8 @@ export function usePageEditor(pageId: Ref<number>, onSaveFailure?: (failure: Sav
   const loading = ref(true)
   const loadError = ref<string | null>(null)
   const targets = ref<PageTarget[]>([])
+  // A webhely oldalai (az oldalsávhoz); hiba esetén üres.
+  const sitePages = ref<Page[]>([])
   // A webhely megjelenése az előnézethez; hiba esetén az alapértelmezett megjelenés marad.
   const website = ref<Website | null>(null)
 
@@ -59,6 +61,10 @@ export function usePageEditor(pageId: Ref<number>, onSaveFailure?: (failure: Sav
   async function load(): Promise<void> {
     loading.value = true
     loadError.value = null
+    // Oldalváltáskor (azonos nézetpéldány) nem maradhat a régi oldal hibája vagy kijelölése.
+    errors.value = {}
+    message.value = null
+    activeId.value = null
     try {
       page.value = await pagesApi.get(pageId.value)
       form.title = page.value.title
@@ -82,8 +88,10 @@ export function usePageEditor(pageId: Ref<number>, onSaveFailure?: (failure: Sav
       ])
       website.value = loaded
       targets.value = pageTargets(loaded.slug, pages)
+      sitePages.value = pages
     } catch {
       targets.value = []
+      sitePages.value = []
     }
   }
 
@@ -191,6 +199,7 @@ export function usePageEditor(pageId: Ref<number>, onSaveFailure?: (failure: Sav
     loading,
     loadError,
     targets,
+    sitePages,
     website,
     form,
     saving,

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref } from 'vue'
-import { onBeforeRouteLeave, useRoute } from 'vue-router'
+import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
+import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute } from 'vue-router'
 
 import AppLoader from '@/components/AppLoader.vue'
 import AppCollapse from '@/components/AppCollapse.vue'
@@ -8,6 +8,7 @@ import AppIcon from '@/components/AppIcon.vue'
 import BadgeLabel from '@/components/BadgeLabel.vue'
 import ComponentEditor from '@/components/ComponentEditor.vue'
 import ComponentPicker from '@/components/ComponentPicker.vue'
+import EditorSidebar from '@/components/EditorSidebar.vue'
 import FormField from '@/components/FormField.vue'
 import InsertionPoint from '@/components/InsertionPoint.vue'
 import PagePreview from '@/components/PagePreview.vue'
@@ -40,6 +41,7 @@ const {
   loading,
   loadError,
   targets,
+  sitePages,
   website,
   form,
   saving,
@@ -212,16 +214,20 @@ function warnBeforeUnload(event: BeforeUnloadEvent): void {
   if (dirty.value) event.preventDefault()
 }
 
-onBeforeRouteLeave(
-  () =>
-    !dirty.value ||
-    confirm({
-      title: 'Nem mentett módosítások',
-      message: leaveMessage,
-      confirmLabel: 'Elhagyás',
-      danger: true,
-    }),
-)
+const confirmLeave = (): boolean | Promise<boolean> =>
+  !dirty.value ||
+  confirm({
+    title: 'Nem mentett módosítások',
+    message: leaveMessage,
+    confirmLabel: 'Elhagyás',
+    danger: true,
+  })
+
+onBeforeRouteLeave(confirmLeave)
+// Azonos útvonal, más oldal-azonosító (oldalváltás az oldalsávból): a nézetpéldány megmarad, ezért ez az őr védi a
+// mentetlen módosítást; a lekérdezés- vagy hash-váltás nem oldalváltás.
+onBeforeRouteUpdate((to, from) => to.params.id === from.params.id || confirmLeave())
+watch(pageId, () => void load())
 onMounted(() => {
   window.addEventListener('beforeunload', warnBeforeUnload)
   void load()
@@ -419,6 +425,12 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnBeforeUnloa
       <!-- Vizuális mód: a vászon a publikált megjelenéssel, `+` beszúrási pontokkal; a kijelölt elem szerkesztője az
            elem alatt áll. -->
       <section v-else ref="visualEl" class="visual-editor" aria-label="Vizuális szerkesztő">
+        <EditorSidebar
+          :pages="sitePages"
+          :current-id="pageId"
+          :disabled="topLevelDisabled"
+          @add="add"
+        />
         <div class="preview-canvas">
           <PagePreview
             :components="form.content"
@@ -668,6 +680,17 @@ h2 {
 }
 
 /* Széles képernyőn a tartalom és az előnézet egymás mellett, az előnézet görgetéskor is látszik. */
+.visual-editor {
+  display: grid;
+  gap: var(--space-4);
+}
+
+@media (min-width: 48rem) {
+  .visual-editor {
+    grid-template-columns: 16rem minmax(0, 1fr);
+  }
+}
+
 .visual-editor__panel {
   position: relative;
   z-index: 1;

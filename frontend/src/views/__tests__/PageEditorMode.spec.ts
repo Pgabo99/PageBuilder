@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ValidationError } from '@/api/client'
 import { pagesApi } from '@/api/pages'
 import { websitesApi } from '@/api/websites'
+import { useConfirm } from '@/composables/useConfirm'
 import router from '@/router'
 import { useAuthStore } from '@/stores/auth'
 import type { Page, PagePayload, Website } from '@/types/content'
@@ -306,6 +307,100 @@ describe('PageEditorView szerkesztési mód', () => {
           .findAll('.insertion-point .picker__item')
           .find((b) => b.find('.picker__label').text() === 'Lábléc')!
         expect(footerItem.attributes('disabled')).toBeDefined()
+      })
+    })
+
+    describe('oldalsáv', () => {
+      const second: Page = {
+        ...page,
+        id: 4,
+        title: 'Második oldal',
+        slug: 'masodik',
+        content: [{ id: 'z', type: 'heading', text: 'Másik', level: 1 }],
+      }
+      const sidebar = (wrapper: VueWrapper) => wrapper.find('.editor-sidebar')
+      const headings = (wrapper: VueWrapper) =>
+        wrapper.findAll('.visual-editor .preview__item').map((el) => el.text())
+
+      async function withSidebar() {
+        vi.mocked(pagesApi.get).mockImplementation((id) =>
+          Promise.resolve(structuredClone(id === 4 ? second : page)),
+        )
+        vi.mocked(pagesApi.list).mockResolvedValue([page, second])
+        vi.mocked(websitesApi.get).mockResolvedValue({
+          id: 1,
+          name: 'Webhely',
+          slug: 'webhely',
+        } as Website)
+        return visual()
+      }
+
+      it('az oldalakat hivatkozásként listázza, a jelenlegit megjelölve; a kapcsoló összecsuk', async () => {
+        const wrapper = await withSidebar()
+        const links = sidebar(wrapper).findAll('.editor-sidebar__page')
+
+        expect(links.map((link) => link.text())).toEqual(['Kezdőlap', 'Második oldal'])
+        expect(links[0]!.attributes('aria-current')).toBe('page')
+        expect(links[1]!.attributes('aria-current')).toBeUndefined()
+
+        const toggle = sidebar(wrapper).find('.editor-sidebar__toggle')
+        expect(toggle.attributes('aria-expanded')).toBe('true')
+        await toggle.trigger('click')
+        await flushPromises()
+        expect(toggle.attributes('aria-expanded')).toBe('false')
+      })
+
+      it('a komponensválasztó a lista végére szúr be, és a második láblécet letiltja', async () => {
+        const wrapper = await withSidebar()
+        const pick = (label: string) =>
+          sidebar(wrapper)
+            .findAll('.picker__item')
+            .find((b) => b.find('.picker__label').text() === label)!
+
+        await pick('Lábléc').trigger('click')
+        await flushPromises()
+        expect(headings(wrapper)).toHaveLength(3)
+        expect(wrapper.find('.visual-editor .preview__footer').exists()).toBe(true)
+        expect(pick('Lábléc').attributes('disabled')).toBeDefined()
+        expect(sidebar(wrapper).text()).toContain('Oldalanként legfeljebb egy lábléc lehet.')
+      })
+
+      it('oldalváltás mentett állapotban kérdés nélkül betölti a másik oldalt, a kijelölés törlődik', async () => {
+        const wrapper = await withSidebar()
+        await wrapper.find('.visual-editor .preview__item').trigger('click')
+        await flushPromises()
+        expect(panels(wrapper)).toHaveLength(1)
+
+        await sidebar(wrapper).findAll('.editor-sidebar__page')[1]!.trigger('click')
+        await flushPromises()
+
+        expect(router.currentRoute.value.path).toBe('/pages/4')
+        expect(useConfirm().pending.value).toBeNull()
+        expect(headings(wrapper)).toEqual(['Másik'])
+        expect(panels(wrapper)).toHaveLength(0)
+      })
+
+      it('mentetlen módosításnál az oldalváltás megerősítést kér: a mégsem marad, az elhagyás vált', async () => {
+        const wrapper = await withSidebar()
+        await wrapper.find('.visual-editor .preview__item').trigger('click')
+        await flushPromises()
+        await panels(wrapper)[0]!.find('input').setValue('Módosított')
+
+        await sidebar(wrapper).findAll('.editor-sidebar__page')[1]!.trigger('click')
+        await flushPromises()
+        expect(useConfirm().pending.value?.title).toBe('Nem mentett módosítások')
+        useConfirm().answer(false)
+        await flushPromises()
+        expect(router.currentRoute.value.path).toBe('/pages/3')
+        expect(headings(wrapper)[0]).toContain('Módosított')
+
+        await sidebar(wrapper).findAll('.editor-sidebar__page')[1]!.trigger('click')
+        await flushPromises()
+        useConfirm().answer(true)
+        await flushPromises()
+        expect(router.currentRoute.value.path).toBe('/pages/4')
+        expect(headings(wrapper)).toEqual(['Másik'])
+        expect(wrapper.text()).not.toContain('Nem mentett módosítások')
       })
     })
   })
