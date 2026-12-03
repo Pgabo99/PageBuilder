@@ -14,6 +14,7 @@ import EmptyState from '@/components/EmptyState.vue'
 import StatusBlock from '@/components/StatusBlock.vue'
 import { useConfirm } from '@/composables/useConfirm'
 import { editorContextKey } from '@/composables/useEditorContext'
+import { useEditorMode } from '@/composables/useEditorMode'
 import { usePageEditor } from '@/composables/usePageEditor'
 import type { ComponentType, PageComponent } from '@/types/content'
 import {
@@ -25,6 +26,8 @@ import {
 } from '@/utils/components'
 
 const route = useRoute()
+// A szerkesztési mód csak nézet: az állapot (űrlap, aktív elem, mentetlen módosítás) a módváltáskor megmarad.
+const { mode: editorMode, available: visualModeAvailable, setMode: setEditorMode } = useEditorMode()
 const { confirm } = useConfirm()
 const pageId = computed(() => Number(route.params.id))
 
@@ -240,7 +243,30 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnBeforeUnloa
             Nem mentett módosítások
           </BadgeLabel>
           <BadgeLabel v-else variant="success" dot role="status">Mentve</BadgeLabel>
-          <div class="view-toggle" role="group" aria-label="Nézet">
+          <div
+            v-if="visualModeAvailable"
+            class="view-toggle view-toggle--always"
+            role="group"
+            aria-label="Szerkesztési mód"
+          >
+            <button
+              type="button"
+              class="view-toggle__btn"
+              :aria-pressed="editorMode === 'columns'"
+              @click="setEditorMode('columns')"
+            >
+              Kétoszlopos
+            </button>
+            <button
+              type="button"
+              class="view-toggle__btn"
+              :aria-pressed="editorMode === 'visual'"
+              @click="setEditorMode('visual')"
+            >
+              Vizuális
+            </button>
+          </div>
+          <div v-if="editorMode === 'columns'" class="view-toggle" role="group" aria-label="Nézet">
             <button
               type="button"
               class="view-toggle__btn"
@@ -289,7 +315,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnBeforeUnloa
         </AppCollapse>
       </section>
 
-      <div class="editor-grid" :data-view="view">
+      <div v-if="editorMode === 'columns'" class="editor-grid" :data-view="view">
         <section class="content-pane">
           <h2>Tartalom</h2>
           <EmptyState
@@ -376,6 +402,8 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnBeforeUnloa
           </div>
         </aside>
       </div>
+      <!-- A vizuális mód vászna a #299–#300 részfeladatban készül; addig a váltó rejtett, ez nem érhető el. -->
+      <section v-else class="visual-editor" aria-label="Vizuális szerkesztő"></section>
     </StatusBlock>
   </main>
 </template>
@@ -423,6 +451,10 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnBeforeUnloa
   padding: 0.125rem;
   background: var(--state-hover);
   border-radius: var(--radius-md);
+}
+
+.view-toggle--always {
+  display: inline-flex;
 }
 
 .view-toggle__btn {
