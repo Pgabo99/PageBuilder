@@ -1168,6 +1168,29 @@ describe('PagePreview vizuális mód (insertable, interactive)', () => {
     expect(wrapper.findAll('.after').map((el) => el.text())).toEqual(['a0', 'b2', 'f1'])
   })
 
+  it('interactive módban Enter és szóköz kijelöl, a beágyazott elem billentyűje nem a szülőt jelöli ki', async () => {
+    const wrapper = mountWith([
+      { id: 'h', type: 'heading', text: 'Cím', level: 2 },
+      { id: 'c', type: 'columns', columns: [{ id: 'c1', items: [{ id: 'k', type: 'divider' }] }] },
+    ])
+
+    await wrapper.find('[data-component-id="h"]').trigger('keydown', { key: 'Enter' })
+    await wrapper.find('[data-component-id="h"]').trigger('keydown', { key: ' ' })
+    await wrapper.find('[data-component-id="h"]').trigger('keydown', { key: 'a' })
+    expect(wrapper.emitted('select')).toEqual([['h'], ['h']])
+
+    await wrapper.find('[data-component-id="k"]').trigger('keydown', { key: 'Enter' })
+    expect(wrapper.emitted('select')?.at(-1)).toEqual(['k'])
+    expect(wrapper.emitted('select')).toHaveLength(3)
+  })
+
+  it('alapmódban az elemek nem fókuszálhatók és nincs aria-label', () => {
+    const wrapper = mount(PagePreview, { props: { components } })
+
+    expect(wrapper.find('[data-component-id="a"]').attributes('tabindex')).toBeUndefined()
+    expect(wrapper.find('[data-component-id="a"]').attributes('aria-label')).toBeUndefined()
+  })
+
   it('nincs hivatkozás vagy gomb elem, így semmi nem navigál', () => {
     const wrapper = mountWith(components)
 

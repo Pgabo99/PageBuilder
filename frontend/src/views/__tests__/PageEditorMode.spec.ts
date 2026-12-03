@@ -4,6 +4,7 @@ import { defineComponent, h } from 'vue'
 import { RouterView } from 'vue-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { ValidationError } from '@/api/client'
 import { pagesApi } from '@/api/pages'
 import { websitesApi } from '@/api/websites'
 import router from '@/router'
@@ -41,7 +42,10 @@ const page: Page = {
   title: 'Kezdőlap',
   slug: 'kezdolap',
   position: 1,
-  content: [{ id: 'a', type: 'heading', text: 'Első', level: 1 }],
+  content: [
+    { id: 'a', type: 'heading', text: 'Első', level: 1 },
+    { id: 'b', type: 'text', text: 'Második' },
+  ],
   created_at: '',
   updated_at: '',
 }
@@ -117,7 +121,7 @@ describe('PageEditorView szerkesztési mód', () => {
     await flushPromises()
     expect(wrapper.find('.editor-grid').exists()).toBe(true)
     expect(wrapper.text()).toContain('Nem mentett módosítások')
-    expect(wrapper.findAll('.component')).toHaveLength(1)
+    expect(wrapper.findAll('.component')).toHaveLength(2)
     expect((wrapper.find('input').element as HTMLInputElement).value).toBe('Új cím')
     expect(pagesApi.get).toHaveBeenCalledTimes(1)
   })
@@ -128,5 +132,88 @@ describe('PageEditorView szerkesztési mód', () => {
 
     expect(wrapper.find('.visual-editor').exists()).toBe(true)
     expect(modeButton(wrapper, 'Vizuális').attributes('aria-pressed')).toBe('true')
+  })
+
+  describe('vizuális vászon', () => {
+    async function visual() {
+      window.localStorage.setItem('editor-mode', 'visual')
+      return mountEditor()
+    }
+    const item = (wrapper: VueWrapper, id: string) =>
+      wrapper.find(`.visual-editor .preview__item[data-component-id="${id}"]`)
+    const panels = (wrapper: VueWrapper) => wrapper.findAll('.visual-editor__panel')
+
+    it('alapból nincs kijelölés és szerkesztő; az elemek billentyűzettel elérhetők', async () => {
+      const wrapper = await visual()
+
+      expect(panels(wrapper)).toHaveLength(0)
+      expect(item(wrapper, 'a').attributes('tabindex')).toBe('0')
+      expect(wrapper.find('.visual-editor .preview').attributes('aria-hidden')).toBeUndefined()
+    })
+
+    it('kattintásra a kijelölt elem alatt jelenik meg a szerkesztő, a másik kijelölés átviszi', async () => {
+      const wrapper = await visual()
+
+      await item(wrapper, 'a').trigger('click')
+      await flushPromises()
+      expect(panels(wrapper)).toHaveLength(1)
+      expect(panels(wrapper)[0]!.attributes('data-editor-id')).toBe('a')
+      expect(item(wrapper, 'a').attributes('aria-current')).toBe('true')
+      // A szerkesztő közvetlenül a kijelölt elem után áll a vásznon.
+      expect(item(wrapper, 'a').element.nextElementSibling).toBe(panels(wrapper)[0]!.element)
+
+      await item(wrapper, 'b').trigger('click')
+      await flushPromises()
+      expect(panels(wrapper).map((panel) => panel.attributes('data-editor-id'))).toEqual(['b'])
+    })
+
+    it('Enter és szóköz kijelöl; a szerkesztés a vásznon és a mentetlen jelzésben is látszik', async () => {
+      const wrapper = await visual()
+
+      await item(wrapper, 'b').trigger('keydown', { key: 'Enter' })
+      await flushPromises()
+      expect(panels(wrapper)).toHaveLength(1)
+
+      await panels(wrapper)[0]!.find('textarea').setValue('Átírt szöveg')
+      await flushPromises()
+      expect(item(wrapper, 'b').text()).toContain('Átírt szöveg')
+      expect(wrapper.text()).toContain('Nem mentett módosítások')
+
+      await item(wrapper, 'a').trigger('keydown', { key: ' ' })
+      await flushPromises()
+      expect(panels(wrapper).map((panel) => panel.attributes('data-editor-id'))).toEqual(['a'])
+    })
+
+    it('a kijelölés módváltáskor megmarad, és a mentés elküldi a szerkesztett tartalmat', async () => {
+      const wrapper = await visual()
+      await item(wrapper, 'b').trigger('click')
+      await flushPromises()
+      await panels(wrapper)[0]!.find('textarea').setValue('Új')
+
+      await modeButton(wrapper, 'Kétoszlopos').trigger('click')
+      await flushPromises()
+      expect(wrapper.findAll('.component--active')).toHaveLength(1)
+
+      vi.mocked(pagesApi.update).mockResolvedValue(structuredClone(page))
+      await wrapper.find('.editor-bar__end .btn').trigger('click')
+      await flushPromises()
+      const sent = vi.mocked(pagesApi.update).mock.calls[0]![1]
+      expect(sent.content[1]).toMatchObject({ id: 'b', text: 'Új' })
+    })
+
+    it('szerverhibánál a hibás elem szerkesztője kinyílik a vásznon', async () => {
+      const wrapper = await visual()
+      vi.mocked(pagesApi.update).mockRejectedValue(
+        new ValidationError('x', { 'content.1.text': ['Kötelező.'] }),
+      )
+      await item(wrapper, 'a').trigger('click')
+      await flushPromises()
+      await panels(wrapper)[0]!.find('input').setValue('Változott')
+      await wrapper.find('.editor-bar__end .btn').trigger('click')
+      await flushPromises()
+
+      expect(panels(wrapper).map((panel) => panel.attributes('data-editor-id'))).toEqual(['b'])
+      expect(wrapper.text()).toContain('Kötelező.')
+    })
   })
 })
