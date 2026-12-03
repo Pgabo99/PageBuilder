@@ -134,3 +134,4 @@ Az indoklás és az elvetett alternatívák az [AI auditban](ai-audit.md). A Q1�
 | Q29 | Redis-perzisztencia (AOF), MySQL 9.7 LTS | [architecture](architecture.md), `compose.yaml` | AI-041 |
 | Q30 | MVP-egyszerűsítés: JSON-komponensek, 3 típus, egyszerűsített publikálás, Traefik ACME, sima manifestek | [roadmap](roadmap.md), [backlog](backlog.md) | AI-044 |
 | Q31 | Nincs Azure-kitelepítés: Terraform és `deploy/` megtartva; bizonyíték: Compose, CI, helyi backup és restore; kind + Argo CD szinkron helyben és a kézi `GitOps` workflowban; a rollback nem bizonyított | [roadmap](roadmap.md) | AI-050 |
+| Q32 | Publikált oldalak CSP-je: `script-src 'self'` a görgetéses animáció külső szkriptjéhez (inline és idegen origin tiltott) | [security](security.md), [frontend-design](frontend-design.md) | AI-060 |

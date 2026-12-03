@@ -30,13 +30,17 @@ export type HeadingSize = 'small' | 'medium' | 'large' | 'xlarge'
 export type HeadingAlign = 'left' | 'center' | 'right'
 export type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6
 
-/** A publikált oldalon oldalbetöltéskor lejátszott belépési animáció (a lábléc kivételével minden komponensen); üres: nincs. */
+/** A publikált oldalon lejátszott belépési animáció (a lábléc kivételével minden komponensen); üres: nincs. */
 export type EntranceAnimation = 'fade-in' | 'slide-up' | 'slide-left' | 'slide-right' | 'scale-in'
+
+/** Az animáció indítása: oldalbetöltéskor (alapértelmezett) vagy amikor az elem láthatóvá válik. */
+export type AnimationTrigger = 'load' | 'scroll'
 
 export interface HeadingComponent {
   id: string
   type: 'heading'
   animation?: EntranceAnimation | null
+  animation_trigger?: AnimationTrigger | null
   text: string
   /** Szemantikus szint (a dokumentumszerkezet), a megjelenéstől függetlenül. */
   level: HeadingLevel
@@ -53,6 +57,7 @@ export interface TextComponent {
   id: string
   type: 'text'
   animation?: EntranceAnimation | null
+  animation_trigger?: AnimationTrigger | null
   text: string
   format?: TextFormat | null
 }
@@ -67,6 +72,7 @@ export interface ButtonComponent {
   id: string
   type: 'button'
   animation?: EntranceAnimation | null
+  animation_trigger?: AnimationTrigger | null
   label: string
   url: string
   style?: ButtonStyle | null
@@ -103,6 +109,7 @@ export interface CardsComponent extends CardsLayout {
   id: string
   type: 'cards'
   animation?: EntranceAnimation | null
+  animation_trigger?: AnimationTrigger | null
   cards: CardItem[]
 }
 
@@ -123,6 +130,7 @@ export interface DividerComponent {
   id: string
   type: 'divider'
   animation?: EntranceAnimation | null
+  animation_trigger?: AnimationTrigger | null
   thickness?: 'thin' | 'medium' | 'thick' | null
   style?: 'solid' | 'dashed' | 'dotted' | null
   color?: 'border' | 'text' | 'accent' | null
@@ -133,6 +141,7 @@ export interface SpacerComponent {
   id: string
   type: 'spacer'
   animation?: EntranceAnimation | null
+  animation_trigger?: AnimationTrigger | null
   height: number
 }
 
@@ -143,6 +152,7 @@ export interface AlertComponent {
   id: string
   type: 'alert'
   animation?: EntranceAnimation | null
+  animation_trigger?: AnimationTrigger | null
   variant: AlertVariant
   title?: string | null
   text: string
@@ -154,6 +164,7 @@ export interface QuoteComponent {
   id: string
   type: 'quote'
   animation?: EntranceAnimation | null
+  animation_trigger?: AnimationTrigger | null
   text: string
   author?: string | null
   source?: string | null
@@ -174,6 +185,7 @@ export interface StatsComponent {
   id: string
   type: 'stats'
   animation?: EntranceAnimation | null
+  animation_trigger?: AnimationTrigger | null
   items: StatItem[]
 }
 
@@ -191,6 +203,7 @@ export interface SocialComponent {
   id: string
   type: 'social'
   animation?: EntranceAnimation | null
+  animation_trigger?: AnimationTrigger | null
   items: SocialItem[]
 }
 
@@ -218,6 +231,7 @@ export interface AccordionComponent {
   /** Egyszerre egy rész lehet nyitva. */
   exclusive?: boolean
   animation?: EntranceAnimation | null
+  animation_trigger?: AnimationTrigger | null
   items: AccordionItem[]
 }
 
@@ -231,6 +245,7 @@ export interface ColumnsComponent {
   id: string
   type: 'columns'
   animation?: EntranceAnimation | null
+  animation_trigger?: AnimationTrigger | null
   columns: ColumnsColumn[]
 }
 

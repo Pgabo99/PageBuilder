@@ -1,6 +1,6 @@
 {{-- Egy komponens megjelenítése; az oszlopkonténer elemeire rekurzívan hívja magát (egy szint). --}}
 @php($animation = $site->animation($component))
-@if ($animation)<div class="anim anim--{{ $animation }}">@endif
+@if ($animation)<div class="anim anim--{{ $animation }}{{ $site->scrollTriggered($component) ? ' anim--scroll' : '' }}">@endif
 @switch($component['type'] ?? null)
     @case('heading')
         @php($level = $site->headingLevel($component))

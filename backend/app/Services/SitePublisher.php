@@ -43,6 +43,15 @@ class SitePublisher
                 }
             }
 
+            // A görgetéses animáció szkriptje csak akkor kerül a webhelyre, ha valamelyik oldal használja.
+            if ($pages->contains(fn ($page) => $context->usesScrollAnimation($page))) {
+                $script = resource_path('site/'.SiteRenderContext::SCROLL_REVEAL_FILE);
+
+                if ($this->files->copy($script, $staging.'/'.SiteRenderContext::SCROLL_REVEAL_FILE) === false) {
+                    throw new RuntimeException('A szkript írása sikertelen.');
+                }
+            }
+
             $this->swap($staging, $target, $previous);
         } finally {
             $this->files->deleteDirectory($staging);

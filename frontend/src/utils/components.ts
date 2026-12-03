@@ -1,5 +1,6 @@
 import type {
   AccordionItem,
+  AnimationTrigger,
   EntranceAnimation,
   TextFormat,
   FooterLink,
@@ -476,6 +477,12 @@ export const ENTRANCE_ANIMATIONS: { value: EntranceAnimation; label: string }[] 
   { value: 'slide-left', label: 'Beúszás jobbról' },
   { value: 'slide-right', label: 'Beúszás balról' },
   { value: 'scale-in', label: 'Felnagyítás' },
+]
+
+/** Az animáció indítási módjai (a backend `PageContentRules::ANIMATION_TRIGGERS`-szel azonos készlet). */
+export const ANIMATION_TRIGGERS: { value: AnimationTrigger; label: string }[] = [
+  { value: 'load', label: 'Oldalbetöltéskor' },
+  { value: 'scroll', label: 'Amikor láthatóvá válik (görgetéskor)' },
 ]
 
 /** A komponens érvényes belépési animációja (a lábléc kivételével), egyébként `null`. */
