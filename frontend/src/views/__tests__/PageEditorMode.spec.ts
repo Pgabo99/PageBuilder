@@ -365,6 +365,59 @@ describe('PageEditorView szerkesztési mód', () => {
         expect(sidebar(wrapper).text()).toContain('Oldalanként legfeljebb egy lábléc lehet.')
       })
 
+      it('az összecsukott oldalsáv oldalváltás után is összecsukott marad', async () => {
+        const wrapper = await withSidebar()
+        await sidebar(wrapper).find('.editor-sidebar__toggle').trigger('click')
+        await flushPromises()
+
+        await router.push('/pages/4')
+        await flushPromises()
+
+        expect(sidebar(wrapper).find('.editor-sidebar__toggle').attributes('aria-expanded')).toBe(
+          'false',
+        )
+      })
+
+      it('keskeny képernyőn az oldalsáv alapból összecsukott', async () => {
+        vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('max-width') }))
+        try {
+          const wrapper = await withSidebar()
+
+          expect(sidebar(wrapper).find('.editor-sidebar__toggle').attributes('aria-expanded')).toBe(
+            'false',
+          )
+        } finally {
+          vi.unstubAllGlobals()
+        }
+      })
+
+      it('gyors oldalváltásnál az elavult válasz nem írja felül a legutóbb kért oldalt', async () => {
+        const third: Page = { ...second, id: 5, title: 'Harmadik', content: [] }
+        const resolvers = new Map<number, (value: Page) => void>()
+        vi.mocked(pagesApi.get).mockImplementation(
+          (id) =>
+            new Promise<Page>((resolve) => {
+              resolvers.set(id, resolve)
+            }),
+        )
+        vi.mocked(pagesApi.list).mockResolvedValue([page, second, third])
+        vi.mocked(websitesApi.get).mockResolvedValue({ id: 1, name: 'W', slug: 'w' } as Website)
+        const wrapper = await visual()
+        resolvers.get(3)!(structuredClone(page))
+        await flushPromises()
+
+        await router.push('/pages/4')
+        await router.push('/pages/5')
+        resolvers.get(5)!(structuredClone(third))
+        await flushPromises()
+        resolvers.get(4)!(structuredClone(second))
+        await flushPromises()
+
+        expect(router.currentRoute.value.path).toBe('/pages/5')
+        expect(headings(wrapper)).toEqual([])
+        expect(wrapper.text()).not.toContain('Másik')
+      })
+
       it('oldalváltás mentett állapotban kérdés nélkül betölti a másik oldalt, a kijelölés törlődik', async () => {
         const wrapper = await withSidebar()
         await wrapper.find('.visual-editor .preview__item').trigger('click')

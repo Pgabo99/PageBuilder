@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref, useId } from 'vue'
+import { useId } from 'vue'
 
 import AppCollapse from '@/components/AppCollapse.vue'
 import AppIcon from '@/components/AppIcon.vue'
@@ -18,11 +18,8 @@ defineProps<{
 defineEmits<{ add: [type: ComponentType] }>()
 
 const uid = useId()
-const open = ref(true)
-
-onMounted(() => {
-  if (window.matchMedia?.('(max-width: 48rem)').matches) open.value = false
-})
+// A nyitott állapot a nézetben él: az oldalváltás újratöltése nem állítja vissza.
+const open = defineModel<boolean>('open', { default: true })
 </script>
 
 <template>

@@ -30,6 +30,8 @@ import {
 
 const route = useRoute()
 // A szerkesztési mód csak nézet: az állapot (űrlap, aktív elem, mentetlen módosítás) a módváltáskor megmarad.
+// Az oldalsáv keskeny képernyőn alapból összecsukott (a rács 48rem-től kétoszlopos).
+const sidebarOpen = ref(!window.matchMedia?.('(max-width: 47.99rem)')?.matches)
 const { mode: editorMode, available: visualModeAvailable, setMode: setEditorMode } = useEditorMode()
 const { confirm } = useConfirm()
 const pageId = computed(() => Number(route.params.id))
@@ -426,6 +428,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnBeforeUnloa
            elem alatt áll. -->
       <section v-else ref="visualEl" class="visual-editor" aria-label="Vizuális szerkesztő">
         <EditorSidebar
+          v-model:open="sidebarOpen"
           :pages="sitePages"
           :current-id="pageId"
           :disabled="topLevelDisabled"

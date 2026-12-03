@@ -58,7 +58,11 @@ export function usePageEditor(pageId: Ref<number>, onSaveFailure?: (failure: Sav
     JSON.stringify({ title: form.title, slug: form.slug, content: form.content })
   const dirty = computed(() => saved.value !== '' && snapshot() !== saved.value)
 
+  // Gyors oldalváltásnál az elavult válasz nem írhatja felül a legutóbb kért oldalt.
+  let loadSeq = 0
+
   async function load(): Promise<void> {
+    const seq = ++loadSeq
     loading.value = true
     loadError.value = null
     // Oldalváltáskor (azonos nézetpéldány) nem maradhat a régi oldal hibája vagy kijelölése.
@@ -66,30 +70,34 @@ export function usePageEditor(pageId: Ref<number>, onSaveFailure?: (failure: Sav
     message.value = null
     activeId.value = null
     try {
-      page.value = await pagesApi.get(pageId.value)
+      const loaded = await pagesApi.get(pageId.value)
+      if (seq !== loadSeq) return
+      page.value = loaded
       form.title = page.value.title
       form.slug = page.value.slug
       form.content = page.value.content
       saved.value = snapshot()
-      void loadTargets(page.value.website_id)
+      void loadTargets(page.value.website_id, seq)
     } catch (e) {
-      loadError.value = errorMessage(e)
+      if (seq === loadSeq) loadError.value = errorMessage(e)
     } finally {
-      loading.value = false
+      if (seq === loadSeq) loading.value = false
     }
   }
 
   // A javaslatok kiegészítők: a hibájuk nem akadályozza a szerkesztést.
-  async function loadTargets(websiteId: number): Promise<void> {
+  async function loadTargets(websiteId: number, seq: number): Promise<void> {
     try {
       const [loaded, pages] = await Promise.all([
         websitesApi.get(websiteId),
         pagesApi.list(websiteId),
       ])
+      if (seq !== loadSeq) return
       website.value = loaded
       targets.value = pageTargets(loaded.slug, pages)
       sitePages.value = pages
     } catch {
+      if (seq !== loadSeq) return
       targets.value = []
       sitePages.value = []
     }
