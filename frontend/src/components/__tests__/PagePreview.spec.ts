@@ -1,4 +1,5 @@
 import { mount } from '@vue/test-utils'
+import { h } from 'vue'
 import { describe, expect, it } from 'vitest'
 
 import type { PageComponent } from '@/types/content'
@@ -1038,5 +1039,125 @@ describe('PagePreview', () => {
 
       expect(wrapper.text()).not.toContain('Kétszintű')
     })
+  })
+})
+
+describe('PagePreview vizuális mód (insertable, interactive)', () => {
+  const insert = ({ path }: { path: { parentId: string | null; slot?: string; index: number } }) =>
+    h('i', { class: 'ins' }, `${path.parentId ?? '-'}|${path.slot ?? '-'}|${path.index}`)
+  const mountWith = (list: PageComponent[], props: Record<string, unknown> = {}) =>
+    mount(PagePreview, {
+      props: { components: list, insertable: true, interactive: true, ...props },
+      slots: { insert },
+    })
+  const inserts = (wrapper: ReturnType<typeof mountWith>) =>
+    wrapper.findAll('.ins').map((el) => el.text())
+
+  it('alapból rejtett a képernyőolvasók elől és nincs beszúrási slot; az alapkimenet nem változik', () => {
+    const plain = mount(PagePreview, { props: { components }, slots: { insert } })
+    const off = mount(PagePreview, {
+      props: { components, insertable: false, interactive: false },
+      slots: { insert },
+    })
+
+    expect(plain.attributes('aria-hidden')).toBe('true')
+    expect(plain.find('.ins').exists()).toBe(false)
+    expect(off.html()).toBe(plain.html())
+  })
+
+  it('interactive módban nincs aria-hidden, a summary fókuszálható', () => {
+    const wrapper = mountWith([
+      { id: 'x', type: 'accordion', items: [{ id: 'p', title: 'T', text: 'S' }] },
+    ])
+
+    expect(wrapper.attributes('aria-hidden')).toBeUndefined()
+    expect(wrapper.find('summary').attributes('tabindex')).toBeUndefined()
+  })
+
+  it('az elemek előtt és a végén ad beszúrási pontot, a tartalomtömb indexével', () => {
+    const wrapper = mountWith(components)
+
+    expect(inserts(wrapper)).toEqual(['-|-|0', '-|-|1', '-|-|2', '-|-|3'])
+  })
+
+  it('üres oldalon egy beszúrási pont van', () => {
+    expect(inserts(mountWith([]))).toEqual(['-|-|0'])
+  })
+
+  it('a lábléc mögött nincs beszúrási pont, és a tartalombeli index a lábléc helyét követi', () => {
+    const footer: PageComponent = { id: 'f', type: 'footer', copyright: '©', links: [] }
+    const wrapper = mountWith([components[0]!, footer, components[1]!])
+
+    // Megjelenítve: Cím, Bekezdés, lábléc; a tartalomban: Cím, lábléc, Bekezdés.
+    expect(inserts(wrapper)).toEqual(['-|-|0', '-|-|1', '-|-|3'])
+    expect(wrapper.html().lastIndexOf('ins')).toBeLessThan(
+      wrapper.html().lastIndexOf('preview__footer'),
+    )
+  })
+
+  it('oszlopban és accordion részben a tároló és a rész azonosítójával adja az útvonalat', () => {
+    const wrapper = mountWith([
+      {
+        id: 'c',
+        type: 'columns',
+        columns: [
+          { id: 'c1', items: [{ id: 'k', type: 'divider' }] },
+          { id: 'c2', items: [] },
+        ],
+      },
+      {
+        id: 'acc',
+        type: 'accordion',
+        items: [{ id: 'p1', title: 'T', text: 'S', components: [] }],
+      },
+    ])
+
+    expect(inserts(wrapper)).toEqual([
+      '-|-|0',
+      'c|c1|0',
+      'c|c1|1',
+      'c|c2|0',
+      '-|-|1',
+      'acc|p1|0',
+      '-|-|2',
+    ])
+  })
+
+  it('az accordion oszlopba ágyazva nem kap beszúrási pontot a részeiben', () => {
+    const wrapper = mountWith([
+      {
+        id: 'c',
+        type: 'columns',
+        columns: [
+          {
+            id: 'c1',
+            items: [{ id: 'a', type: 'accordion', items: [{ id: 'p', title: 'T', text: 'S' }] }],
+          },
+          { id: 'c2', items: [] },
+        ],
+      },
+    ])
+
+    expect(inserts(wrapper).some((text) => text.startsWith('a|'))).toBe(false)
+  })
+
+  it('az after-item slot a komponenst és a tartalombeli indexét kapja, a kattintás továbbra is kijelöl', async () => {
+    const wrapper = mount(PagePreview, {
+      props: { components, insertable: true, interactive: true },
+      slots: {
+        'after-item': ({ component, index }: { component: PageComponent; index: number }) =>
+          h('u', { class: 'after' }, `${component.id}${index}`),
+      },
+    })
+
+    expect(wrapper.findAll('.after').map((el) => el.text())).toEqual(['a0', 'b1', 'c2'])
+    await wrapper.find('[data-component-id="b"]').trigger('click')
+    expect(wrapper.emitted('select')).toEqual([['b']])
+  })
+
+  it('nincs hivatkozás vagy gomb elem, így semmi nem navigál', () => {
+    const wrapper = mountWith(components)
+
+    expect(wrapper.find('a, button, form').exists()).toBe(false)
   })
 })

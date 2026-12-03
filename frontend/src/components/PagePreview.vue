@@ -19,6 +19,7 @@ import {
   MAX_ACCORDION_ITEMS,
   MAX_CARDS,
   GROUP_EXCLUDED_TYPES,
+  type InsertPath,
   MAX_COLUMN_ITEMS,
   MAX_COLUMNS,
   MAX_GROUP_ITEMS,
@@ -40,6 +41,10 @@ import { pageStyle, type PageTheme, type WebsitePalette } from '@/utils/themes'
 // Az előnézet a szerkesztett (akár mentetlen) tartalomból renderel, a publikált oldal megjelenésével.
 // A gombok nem navigálnak; a kattintás csak az elemet jelöli ki a szerkesztőben (billentyűzettel a
 // szerkesztő összefoglaló sorai érhetők el, ezért az előnézet rejtett a képernyőolvasók elől).
+// A vizuális szerkesztő módban (`interactive`) a vászon elérhető a képernyőolvasóknak, és `insertable` esetén az
+// elemek között az `insert` slot (beszúrási pont; az `path` a tartalomtömbre vonatkozik), az elemek után az
+// `after-item` slot (pl. a szerkesztő) jelenik meg. A lábléc mögött nincs beszúrási pont. Az előnézetben
+// nincs hivatkozás vagy gomb elem, ezért semmi nem navigál.
 const props = defineProps<{
   components: readonly PageComponent[]
   theme?: PageTheme | null
@@ -48,9 +53,21 @@ const props = defineProps<{
   activeId?: string | null
   /** Oszlopba ágyazott előnézet: nincs saját téma és keret, a szülőtől örököl. */
   nested?: boolean
+  /** Beszúrási pontok (`insert` slot) az elemek között. */
+  insertable?: boolean
+  /** Nem rejtett a képernyőolvasók elől (a slotok tartalma elérhető). */
+  interactive?: boolean
+  /** Beágyazott lista: a tároló komponens azonosítója és a tárolórész (oszlop, accordion rész) azonosítója. */
+  parentId?: string
+  slotId?: string
 }>()
 
 defineEmits<{ select: [id: string] }>()
+
+defineSlots<{
+  insert?(props: { index: number; path: InsertPath }): unknown
+  'after-item'?(props: { component: PageComponent; index: number }): unknown
+}>()
 
 const style = computed(() => pageStyle(props.theme, props.accent, props.palette))
 
@@ -94,6 +111,18 @@ const groupItems = (item: AccordionItem): PageComponent[] =>
     .filter((child) => !GROUP_EXCLUDED_TYPES.includes(child.type))
     .slice(0, MAX_GROUP_ITEMS)
 
+// A megjelenített sorrend indexe → a tartalomtömb indexe (a lábléc megjelenítve mindig a végén áll).
+const footerIndex = computed(() =>
+  props.nested ? -1 : props.components.findIndex((component) => component.type === 'footer'),
+)
+const contentIndex = (shownIndex: number): number =>
+  footerIndex.value >= 0 && shownIndex > footerIndex.value ? shownIndex + 1 : shownIndex
+const insertPath = (shownIndex: number) => ({
+  parentId: props.parentId ?? null,
+  ...(props.slotId === undefined ? {} : { slot: props.slotId }),
+  index: contentIndex(shownIndex),
+})
+
 const level = (value: number): number => Math.min(6, Math.max(1, Math.trunc(value) || 2))
 </script>
 
@@ -101,10 +130,16 @@ const level = (value: number): number => Math.min(6, Math.max(1, Math.trunc(valu
   <div
     :class="nested ? 'preview__column' : 'preview'"
     :style="nested ? undefined : style"
-    aria-hidden="true"
+    :aria-hidden="interactive ? undefined : 'true'"
   >
     <p v-if="components.length === 0 && !nested" class="preview__empty">Az oldal még üres.</p>
-    <template v-for="component in shown" :key="component.id">
+    <template v-for="(component, shownIndex) in shown" :key="component.id">
+      <slot
+        v-if="insertable"
+        name="insert"
+        :index="insertPath(shownIndex).index"
+        :path="insertPath(shownIndex)"
+      />
       <component
         :is="`h${level(component.level)}`"
         v-if="component.type === 'heading'"
@@ -135,8 +170,15 @@ const level = (value: number): number => Math.min(6, Math.max(1, Math.trunc(valu
           nested
           :components="column.items"
           :active-id="activeId"
+          :insertable="insertable"
+          :interactive="interactive"
+          :parent-id="component.id"
+          :slot-id="column.id"
           @select="$emit('select', $event)"
-        />
+        >
+          <template #insert="scope"><slot name="insert" v-bind="scope" /></template>
+          <template #after-item="scope"><slot name="after-item" v-bind="scope" /></template>
+        </PagePreview>
       </div>
       <div
         v-else-if="component.type === 'text' && component.format === 'markdown'"
@@ -197,18 +239,29 @@ const level = (value: number): number => Math.min(6, Math.max(1, Math.trunc(valu
           :open="item.open === true"
           :name="accordionName(component)"
         >
-          <summary tabindex="-1">
+          <summary :tabindex="interactive ? undefined : -1">
             <AppIcon v-if="item.icon" class="preview__icon" :name="item.icon" />{{ item.title }}
           </summary>
           <p>{{ item.text }}</p>
           <!-- A beágyazott elemre kattintás a beágyazott elemet jelöli ki, nem az accordiont. -->
-          <div v-if="!nested && groupItems(item).length" class="preview__group" @click.stop>
+          <div
+            v-if="!nested && (groupItems(item).length || insertable)"
+            class="preview__group"
+            @click.stop
+          >
             <PagePreview
               nested
               :components="groupItems(item)"
               :active-id="activeId"
+              :insertable="insertable"
+              :interactive="interactive"
+              :parent-id="component.id"
+              :slot-id="item.id"
               @select="$emit('select', $event)"
-            />
+            >
+              <template #insert="scope"><slot name="insert" v-bind="scope" /></template>
+              <template #after-item="scope"><slot name="after-item" v-bind="scope" /></template>
+            </PagePreview>
           </div>
         </details>
       </div>
@@ -345,7 +398,19 @@ const level = (value: number): number => Math.min(6, Math.max(1, Math.trunc(valu
       >
         <span class="preview__button" :class="buttonClasses(component)">{{ component.label }}</span>
       </p>
+      <slot
+        v-if="insertable"
+        name="after-item"
+        :component="component"
+        :index="contentIndex(shownIndex)"
+      />
     </template>
+    <slot
+      v-if="insertable && footerIndex < 0"
+      name="insert"
+      :index="insertPath(shown.length).index"
+      :path="insertPath(shown.length)"
+    />
   </div>
 </template>
 
