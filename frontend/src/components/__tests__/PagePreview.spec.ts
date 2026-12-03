@@ -1184,6 +1184,24 @@ describe('PagePreview vizuális mód (insertable, interactive)', () => {
     expect(wrapper.emitted('select')).toHaveLength(3)
   })
 
+  it('a levélelem gomb szerepű és tartalmat is megnevez, a konténer csoport', () => {
+    const wrapper = mountWith(
+      [
+        { id: 'h', type: 'heading', text: 'Üdv', level: 2 },
+        { id: 'c', type: 'columns', columns: [{ id: 'c1', items: [] }] },
+      ],
+      { activeId: 'h' },
+    )
+    const leaf = wrapper.find('[data-component-id="h"]')
+    const group = wrapper.find('[data-component-id="c"]')
+
+    expect(leaf.attributes('role')).toBe('button')
+    expect(leaf.attributes('aria-label')).toContain('Üdv')
+    expect(leaf.attributes('aria-pressed')).toBe('true')
+    expect(group.attributes('role')).toBe('group')
+    expect(group.attributes('aria-pressed')).toBeUndefined()
+  })
+
   it('alapmódban az elemek nem fókuszálhatók és nincs aria-label', () => {
     const wrapper = mount(PagePreview, { props: { components } })
 

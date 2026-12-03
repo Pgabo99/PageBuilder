@@ -6,6 +6,7 @@ import RichText from '@/components/RichText.vue'
 import {
   buttonClasses,
   componentLabel,
+  componentSummary,
   entranceAnimation,
   buttonWrapClasses,
   cardsClasses,
@@ -75,10 +76,16 @@ const hasAfterItem = 'after-item' in useSlots()
 
 function itemAttrs(component: PageComponent): Record<string, unknown> {
   if (!props.interactive) return {}
+  const active = component.id === props.activeId
+  // A konténer (oszlopok, accordion) beágyazott interaktív tartalmat hordoz, ezért nem gomb, csak csoport.
+  const container = component.type === 'columns' || component.type === 'accordion'
   return {
     tabindex: 0,
-    'aria-label': `${componentLabel(component.type)} kijelölése`,
-    'aria-current': component.id === props.activeId ? 'true' : undefined,
+    role: container ? 'group' : 'button',
+    'aria-label': container
+      ? `${componentLabel(component.type)} (Enter: kijelölés)`
+      : `${componentLabel(component.type)}: ${componentSummary(component)}`,
+    ...(container ? { 'aria-current': active ? 'true' : undefined } : { 'aria-pressed': active }),
     onKeydown: (event: KeyboardEvent) => {
       if (event.target !== event.currentTarget) return
       if (event.key !== 'Enter' && event.key !== ' ') return

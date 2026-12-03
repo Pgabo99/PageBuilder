@@ -158,7 +158,8 @@ describe('PageEditorView szerkesztési mód', () => {
       await flushPromises()
       expect(panels(wrapper)).toHaveLength(1)
       expect(panels(wrapper)[0]!.attributes('data-editor-id')).toBe('a')
-      expect(item(wrapper, 'a').attributes('aria-current')).toBe('true')
+      expect(item(wrapper, 'a').attributes('aria-pressed')).toBe('true')
+      expect(item(wrapper, 'b').attributes('aria-pressed')).toBe('false')
       // A szerkesztő közvetlenül a kijelölt elem után áll a vásznon.
       expect(item(wrapper, 'a').element.nextElementSibling).toBe(panels(wrapper)[0]!.element)
 
