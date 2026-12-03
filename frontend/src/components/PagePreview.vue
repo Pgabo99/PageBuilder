@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, useSlots } from 'vue'
 
 import AppIcon from '@/components/AppIcon.vue'
 import RichText from '@/components/RichText.vue'
 import {
   buttonClasses,
+  componentLabel,
+  componentSummary,
   entranceAnimation,
   buttonWrapClasses,
   cardsClasses,
@@ -62,12 +64,36 @@ const props = defineProps<{
   slotId?: string
 }>()
 
-defineEmits<{ select: [id: string] }>()
-
 defineSlots<{
   insert?(props: { index: number; path: InsertPath }): unknown
   'after-item'?(props: { component: PageComponent; index: number }): unknown
 }>()
+
+// Interaktív módban az elemek billentyűzettel is kijelölhetők (Enter, szóköz); a beágyazott elemek billentyűje nem
+// jelöli ki a szülőjüket (csak a saját elem eseménye számít).
+const emit = defineEmits<{ select: [id: string] }>()
+const hasAfterItem = 'after-item' in useSlots()
+
+function itemAttrs(component: PageComponent): Record<string, unknown> {
+  if (!props.interactive) return {}
+  const active = component.id === props.activeId
+  // A konténer (oszlopok, accordion) beágyazott interaktív tartalmat hordoz, ezért nem gomb, csak csoport.
+  const container = component.type === 'columns' || component.type === 'accordion'
+  return {
+    tabindex: 0,
+    role: container ? 'group' : 'button',
+    'aria-label': container
+      ? `${componentLabel(component.type)} (Enter: kijelölés)`
+      : `${componentLabel(component.type)}: ${componentSummary(component)}`,
+    ...(container ? { 'aria-current': active ? 'true' : undefined } : { 'aria-pressed': active }),
+    onKeydown: (event: KeyboardEvent) => {
+      if (event.target !== event.currentTarget) return
+      if (event.key !== 'Enter' && event.key !== ' ') return
+      event.preventDefault()
+      emit('select', component.id)
+    },
+  }
+}
 
 const style = computed(() => pageStyle(props.theme, props.accent, props.palette))
 
@@ -147,8 +173,9 @@ const level = (value: number): number => Math.min(6, Math.max(1, Math.trunc(valu
         class="preview__item"
         :class="[{ 'preview__item--active': component.id === activeId }, headingClasses(component)]"
         :data-component-id="component.id"
+        v-bind="itemAttrs(component)"
         :data-animation="shownAnimation(component)"
-        @click="$emit('select', component.id)"
+        @click="emit('select', component.id)"
       >
         <AppIcon v-if="component.icon" class="preview__icon" :name="component.icon" />{{
           component.text
@@ -162,8 +189,9 @@ const level = (value: number): number => Math.min(6, Math.max(1, Math.trunc(valu
           { 'preview__item--active': component.id === activeId },
         ]"
         :data-component-id="component.id"
+        v-bind="itemAttrs(component)"
         :data-animation="shownAnimation(component)"
-        @click.self="$emit('select', component.id)"
+        @click.self="emit('select', component.id)"
       >
         <PagePreview
           v-for="column in columnList(component)"
@@ -175,7 +203,7 @@ const level = (value: number): number => Math.min(6, Math.max(1, Math.trunc(valu
           :interactive="interactive"
           :parent-id="component.id"
           :slot-id="column.id"
-          @select="$emit('select', $event)"
+          @select="emit('select', $event)"
         >
           <template #insert="scope"><slot name="insert" v-bind="scope" /></template>
           <template #after-item="scope"><slot name="after-item" v-bind="scope" /></template>
@@ -186,8 +214,9 @@ const level = (value: number): number => Math.min(6, Math.max(1, Math.trunc(valu
         class="preview__item preview__rich"
         :class="{ 'preview__item--active': component.id === activeId }"
         :data-component-id="component.id"
+        v-bind="itemAttrs(component)"
         :data-animation="shownAnimation(component)"
-        @click="$emit('select', component.id)"
+        @click="emit('select', component.id)"
       >
         <RichText :source="component.text" />
       </div>
@@ -196,8 +225,9 @@ const level = (value: number): number => Math.min(6, Math.max(1, Math.trunc(valu
         class="preview__item"
         :class="{ 'preview__item--active': component.id === activeId }"
         :data-component-id="component.id"
+        v-bind="itemAttrs(component)"
         :data-animation="shownAnimation(component)"
-        @click="$emit('select', component.id)"
+        @click="emit('select', component.id)"
       >
         {{ component.text }}
       </p>
@@ -206,8 +236,9 @@ const level = (value: number): number => Math.min(6, Math.max(1, Math.trunc(valu
         class="preview__item preview__cards"
         :class="[{ 'preview__item--active': component.id === activeId }, cardsClasses(component)]"
         :data-component-id="component.id"
+        v-bind="itemAttrs(component)"
         :data-animation="shownAnimation(component)"
-        @click="$emit('select', component.id)"
+        @click="emit('select', component.id)"
       >
         <article
           v-for="card in component.cards.slice(0, MAX_CARDS)"
@@ -231,8 +262,9 @@ const level = (value: number): number => Math.min(6, Math.max(1, Math.trunc(valu
         class="preview__item preview__accordion"
         :class="{ 'preview__item--active': component.id === activeId }"
         :data-component-id="component.id"
+        v-bind="itemAttrs(component)"
         :data-animation="shownAnimation(component)"
-        @click="$emit('select', component.id)"
+        @click="emit('select', component.id)"
       >
         <details
           v-for="item in component.items.slice(0, MAX_ACCORDION_ITEMS)"
@@ -258,7 +290,7 @@ const level = (value: number): number => Math.min(6, Math.max(1, Math.trunc(valu
               :interactive="interactive"
               :parent-id="component.id"
               :slot-id="item.id"
-              @select="$emit('select', $event)"
+              @select="emit('select', $event)"
             >
               <template #insert="scope"><slot name="insert" v-bind="scope" /></template>
               <template #after-item="scope"><slot name="after-item" v-bind="scope" /></template>
@@ -271,8 +303,9 @@ const level = (value: number): number => Math.min(6, Math.max(1, Math.trunc(valu
         class="preview__item preview__footer"
         :class="{ 'preview__item--active': component.id === activeId }"
         :data-component-id="component.id"
+        v-bind="itemAttrs(component)"
         :data-animation="shownAnimation(component)"
-        @click="$emit('select', component.id)"
+        @click="emit('select', component.id)"
       >
         <ul v-if="footerLinks(component.links).length" class="preview__footer-links">
           <li v-for="link in footerLinks(component.links)" :key="link.id">
@@ -295,8 +328,9 @@ const level = (value: number): number => Math.min(6, Math.max(1, Math.trunc(valu
         class="preview__item preview__social"
         :class="{ 'preview__item--active': component.id === activeId }"
         :data-component-id="component.id"
+        v-bind="itemAttrs(component)"
         :data-animation="shownAnimation(component)"
-        @click="$emit('select', component.id)"
+        @click="emit('select', component.id)"
       >
         <template v-for="link in component.items.slice(0, MAX_SOCIAL)" :key="link.id">
           <li v-if="findBrandIcon(link.platform) && SAFE_URL.test(link.url)">
@@ -309,8 +343,9 @@ const level = (value: number): number => Math.min(6, Math.max(1, Math.trunc(valu
         class="preview__item preview__stats"
         :class="{ 'preview__item--active': component.id === activeId }"
         :data-component-id="component.id"
+        v-bind="itemAttrs(component)"
         :data-animation="shownAnimation(component)"
-        @click="$emit('select', component.id)"
+        @click="emit('select', component.id)"
       >
         <div
           v-for="stat in component.items.slice(0, MAX_STATS)"
@@ -329,8 +364,9 @@ const level = (value: number): number => Math.min(6, Math.max(1, Math.trunc(valu
         class="preview__item preview__quote"
         :class="{ 'preview__item--active': component.id === activeId }"
         :data-component-id="component.id"
+        v-bind="itemAttrs(component)"
         :data-animation="shownAnimation(component)"
-        @click="$emit('select', component.id)"
+        @click="emit('select', component.id)"
       >
         <blockquote>
           <p>{{ component.text }}</p>
@@ -354,8 +390,9 @@ const level = (value: number): number => Math.min(6, Math.max(1, Math.trunc(valu
           `preview__alert--${alertVariant(component.variant)}`,
         ]"
         :data-component-id="component.id"
+        v-bind="itemAttrs(component)"
         :data-animation="shownAnimation(component)"
-        @click="$emit('select', component.id)"
+        @click="emit('select', component.id)"
       >
         <span class="preview__alert-icon">
           <AppIcon v-if="findIcon(component.icon)" :name="component.icon" />
@@ -373,16 +410,18 @@ const level = (value: number): number => Math.min(6, Math.max(1, Math.trunc(valu
         :class="{ 'preview__item--active': component.id === activeId }"
         :style="{ height: `${spacerHeight(component.height)}rem` }"
         :data-component-id="component.id"
+        v-bind="itemAttrs(component)"
         :data-animation="shownAnimation(component)"
-        @click="$emit('select', component.id)"
+        @click="emit('select', component.id)"
       ></div>
       <div
         v-else-if="component.type === 'divider'"
         class="preview__item preview__divider-wrap"
         :class="{ 'preview__item--active': component.id === activeId }"
         :data-component-id="component.id"
+        v-bind="itemAttrs(component)"
         :data-animation="shownAnimation(component)"
-        @click="$emit('select', component.id)"
+        @click="emit('select', component.id)"
       >
         <hr class="preview__divider" :class="dividerClasses(component)" />
       </div>
@@ -394,13 +433,14 @@ const level = (value: number): number => Math.min(6, Math.max(1, Math.trunc(valu
           buttonWrapClasses(component),
         ]"
         :data-component-id="component.id"
+        v-bind="itemAttrs(component)"
         :data-animation="shownAnimation(component)"
-        @click="$emit('select', component.id)"
+        @click="emit('select', component.id)"
       >
         <span class="preview__button" :class="buttonClasses(component)">{{ component.label }}</span>
       </p>
       <slot
-        v-if="insertable"
+        v-if="insertable || hasAfterItem"
         name="after-item"
         :component="component"
         :index="components.indexOf(component)"

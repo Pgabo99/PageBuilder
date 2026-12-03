@@ -66,6 +66,7 @@ const view = ref<'edit' | 'preview'>('edit')
 
 const listRef = ref<{ $el: HTMLElement } | null>(null)
 const listEl = computed(() => listRef.value?.$el ?? null)
+const visualEl = ref<HTMLElement | null>(null)
 
 // Az előnézetből kijelölt komponens szerkesztése: keskeny képernyőn átvált a szerkesztő nézetre.
 function onPreviewSelect(id: string): void {
@@ -86,10 +87,15 @@ async function activate(id: string, focusField = false): Promise<void> {
   activeId.value = id
   await nextTick()
   const key = CSS.escape(id)
+  // Vizuális módban a vásznon az előnézeti elem is hordozza a `data-component-id`-t: a szerkesztő saját jelölőjét keressük.
   const find = () =>
-    listEl.value?.querySelector<HTMLElement>(
-      `[data-component-id="${key}"], [data-nested-component-id="${key}"]`,
-    )
+    editorMode.value === 'visual'
+      ? visualEl.value?.querySelector<HTMLElement>(
+          `[data-editor-id="${key}"], [data-nested-component-id="${key}"]`,
+        )
+      : listEl.value?.querySelector<HTMLElement>(
+          `[data-component-id="${key}"], [data-nested-component-id="${key}"]`,
+        )
   let item = find()
   // A beágyazott szerkesztő első megjelenésekor késleltetve töltődik be: néhány körben újrapróbáljuk.
   for (let tries = 0; !item && tries < 3; tries++) {
@@ -402,8 +408,45 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnBeforeUnloa
           </div>
         </aside>
       </div>
-      <!-- A vizuális mód vászna a #299–#300 részfeladatban készül; addig a váltó rejtett, ez nem érhető el. -->
-      <section v-else class="visual-editor" aria-label="Vizuális szerkesztő"></section>
+      <!-- Vizuális mód: a vászon a publikált megjelenéssel; a kijelölt elem szerkesztője az elem alatt áll. A váltó a
+           beszúrási pontok (#300) elkészültéig rejtett. -->
+      <section v-else ref="visualEl" class="visual-editor" aria-label="Vizuális szerkesztő">
+        <div class="preview-canvas">
+          <PagePreview
+            :components="form.content"
+            :theme="website?.page_theme"
+            :accent="website?.accent_color"
+            :palette="website?.palette"
+            :active-id="activeId"
+            interactive
+            @select="onPreviewSelect"
+          >
+            <template #after-item="{ component, index }">
+              <div
+                v-if="
+                  form.content[index]?.id === component.id && holdsComponent(component, activeId)
+                "
+                class="visual-editor__panel"
+                :data-editor-id="component.id"
+              >
+                <ComponentEditor
+                  v-model="form.content[index] as PageComponent"
+                  :errors="componentErrors(index)"
+                  :first="index === 0"
+                  :last="index === form.content.length - 1"
+                  active
+                  :targets="targets"
+                  @toggle="toggleComponent(component)"
+                  @up="move(index, index - 1)"
+                  @down="move(index, index + 1)"
+                  @duplicate="duplicate(index)"
+                  @remove="remove(index)"
+                />
+              </div>
+            </template>
+          </PagePreview>
+        </div>
+      </section>
     </StatusBlock>
   </main>
 </template>
@@ -613,6 +656,21 @@ h2 {
 }
 
 /* Széles képernyőn a tartalom és az előnézet egymás mellett, az előnézet görgetéskor is látszik. */
+.visual-editor__panel {
+  position: relative;
+  z-index: 1;
+  margin: var(--space-3) 0;
+  padding: var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  /* A vászon a publikált oldal színeit viszi: a szerkesztő a felület színeit kapja vissza. */
+  color: var(--color-text);
+  font-size: var(--text-md);
+  text-align: left;
+}
+
 .editor-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
