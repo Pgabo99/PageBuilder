@@ -1,10 +1,7 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, provide, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref } from 'vue'
 import { onBeforeRouteLeave, useRoute } from 'vue-router'
 
-import { errorMessage, ValidationError } from '@/api/client'
-import { pagesApi } from '@/api/pages'
-import { websitesApi } from '@/api/websites'
 import AppLoader from '@/components/AppLoader.vue'
 import AppCollapse from '@/components/AppCollapse.vue'
 import AppIcon from '@/components/AppIcon.vue'
@@ -17,123 +14,53 @@ import EmptyState from '@/components/EmptyState.vue'
 import StatusBlock from '@/components/StatusBlock.vue'
 import { useConfirm } from '@/composables/useConfirm'
 import { editorContextKey } from '@/composables/useEditorContext'
-import { useToast } from '@/composables/useToast'
-import type { ComponentType, Page, PageComponent, Website } from '@/types/content'
+import { usePageEditor } from '@/composables/usePageEditor'
+import type { ComponentType, PageComponent } from '@/types/content'
 import {
-  cloneComponent,
   componentLabel,
   componentTypes,
-  createComponent,
   dropSlot,
   holdsComponent,
-  insertAt,
-  insertionError,
-  moveItem,
-  pageTargets,
   slotTarget,
-  type PageTarget,
 } from '@/utils/components'
 
 const route = useRoute()
-const toast = useToast()
 const { confirm } = useConfirm()
 const pageId = computed(() => Number(route.params.id))
 
-const page = ref<Page | null>(null)
-const loading = ref(true)
-const loadError = ref<string | null>(null)
-
-const targets = ref<PageTarget[]>([])
-// A webhely megjelenése az előnézethez; hiba esetén az alapértelmezett megjelenés marad.
-const website = ref<Website | null>(null)
-
-const form = reactive<{ title: string; slug: string; content: PageComponent[] }>({
-  title: '',
-  slug: '',
-  content: [],
+// Mentési hibánál a hibák a szerkesztő nézetben látszanak (keskeny képernyőn az előnézet elrejti), a hibás
+// oldalbeállítás és az első hibás komponens pedig ne maradjon összecsukva.
+const {
+  page,
+  loading,
+  loadError,
+  targets,
+  website,
+  form,
+  saving,
+  errors,
+  message,
+  activeId,
+  dirty,
+  load,
+  save,
+  toggleActive,
+  toggleComponent,
+  topLevelDisabled,
+  remove,
+  move,
+  componentErrors,
+  ...editor
+} = usePageEditor(pageId, (failure) => {
+  view.value = 'edit'
+  if (failure.settings) settingsOpen.value = true
+  if (failure.componentId) void activate(failure.componentId)
 })
-const saved = ref('')
-const saving = ref(false)
-const errors = ref<Record<string, string[]>>({})
-const message = ref<string | null>(null)
-
-const snapshot = () => JSON.stringify({ title: form.title, slug: form.slug, content: form.content })
-const dirty = computed(() => saved.value !== '' && snapshot() !== saved.value)
-
-async function load(): Promise<void> {
-  loading.value = true
-  loadError.value = null
-  try {
-    page.value = await pagesApi.get(pageId.value)
-    form.title = page.value.title
-    form.slug = page.value.slug
-    form.content = page.value.content
-    saved.value = snapshot()
-    void loadTargets(page.value.website_id)
-  } catch (e) {
-    loadError.value = errorMessage(e)
-  } finally {
-    loading.value = false
-  }
-}
-
-// A javaslatok kiegészítők: a hibájuk nem akadályozza a szerkesztést.
-async function loadTargets(websiteId: number): Promise<void> {
-  try {
-    const [loaded, pages] = await Promise.all([
-      websitesApi.get(websiteId),
-      pagesApi.list(websiteId),
-    ])
-    website.value = loaded
-    targets.value = pageTargets(loaded.slug, pages)
-  } catch {
-    targets.value = []
-  }
-}
-
-async function save(): Promise<void> {
-  if (saving.value) return
-  saving.value = true
-  errors.value = {}
-  message.value = null
-  try {
-    const updated = await pagesApi.update(pageId.value, {
-      title: form.title,
-      slug: form.slug,
-      content: form.content,
-    })
-    page.value = updated
-    saved.value = snapshot()
-    toast.success('Oldal mentve.')
-  } catch (e) {
-    if (e instanceof ValidationError) {
-      errors.value = e.errors
-      message.value = 'Javítsd a jelölt mezőket, majd mentsd újra.'
-      // A hibák a szerkesztő nézetben látszanak (keskeny képernyőn az előnézet elrejti), és a hibás oldalbeállítás ne maradjon összecsukva.
-      view.value = 'edit'
-      if (e.errors.title || e.errors.slug) settingsOpen.value = true
-      // A hibás mező ne maradjon összecsukva: az első hibás komponens nyílik ki.
-      const firstInvalid = Object.keys(e.errors)
-        .map((key) => /^content\.(\d+)\./.exec(key)?.[1])
-        .filter((index): index is string => index !== undefined)
-        .map(Number)
-        .sort((a, b) => a - b)[0]
-      const invalid = firstInvalid === undefined ? undefined : form.content[firstInvalid]
-      if (invalid) void activate(invalid.id)
-    } else {
-      message.value = errorMessage(e)
-    }
-  } finally {
-    saving.value = false
-  }
-}
 
 // Csak nézet-állapot (nem mentett tartalom): az oldalbeállítások összecsukása és a keskeny képernyős nézetváltó.
 const settingsOpen = ref(false)
 const view = ref<'edit' | 'preview'>('edit')
 
-// Az aktív komponens csak szerkesztői állapot: nem része a mentett tartalomnak és a pillanatképnek.
-const activeId = ref<string | null>(null)
 const listRef = ref<{ $el: HTMLElement } | null>(null)
 const listEl = computed(() => listRef.value?.$el ?? null)
 
@@ -141,15 +68,6 @@ const listEl = computed(() => listRef.value?.$el ?? null)
 function onPreviewSelect(id: string): void {
   view.value = 'edit'
   void activate(id)
-}
-
-function toggleActive(id: string, parentId?: string): void {
-  activeId.value = activeId.value === id ? (parentId ?? null) : id
-}
-
-// Az oszlopkonténer nyitva van, amíg az aktív elem ő maga vagy a beágyazott elemei egyike.
-function toggleComponent(component: PageComponent): void {
-  activeId.value = holdsComponent(component, activeId.value) ? null : component.id
 }
 
 // A beágyazott (oszlopokban lévő) szerkesztők az aktív elemet a közös kontextuson át kezelik.
@@ -179,47 +97,14 @@ async function activate(id: string, focusField = false): Promise<void> {
   if (focusField) item?.querySelector<HTMLElement>('input, textarea, select')?.focus()
 }
 
-// A felső szintű választó tiltásai a beszúrás szabályaiból (egy lábléc, az oldal komponensszám-korlátja); a szerver is ellenőrzi.
-const topLevelDisabled = computed(() => {
-  const path = { parentId: null, index: form.content.length }
-  return Object.fromEntries(
-    componentTypes
-      .map((item) => [item.type, insertionError(form.content, path, item.type)] as const)
-      .filter(([, reason]) => reason !== null),
-  ) as Partial<Record<ComponentType, string>>
-})
-
 function add(type: ComponentType): void {
-  const component = createComponent(type)
-  const next = insertAt(form.content, { parentId: null, index: form.content.length }, component)
-  if (!next) return
-  form.content = next
-  void activate(component.id, true)
+  const id = editor.add(type)
+  if (id) void activate(id, true)
 }
 
 function duplicate(index: number): void {
-  const copy = cloneComponent(form.content[index]!)
-  form.content.splice(index + 1, 0, copy)
-  void activate(copy.id, true)
-}
-
-function remove(index: number): void {
-  if (form.content[index]?.id === activeId.value) activeId.value = null
-  form.content.splice(index, 1)
-}
-
-function move(from: number, to: number): void {
-  form.content = moveItem(form.content, from, to)
-}
-
-// A szerver hibái "content.<index>.<mező>" kulccsal érkeznek: komponensenként szűrjük.
-function componentErrors(index: number): Record<string, string[]> {
-  const prefix = `content.${index}.`
-  return Object.fromEntries(
-    Object.entries(errors.value)
-      .filter(([key]) => key.startsWith(prefix))
-      .map(([key, value]) => [key.slice(prefix.length), value]),
-  )
+  const id = editor.duplicate(index)
+  if (id) void activate(id, true)
 }
 
 // Húzással átrendezés (natív HTML5 drag & drop); a fel/le gombok a billentyűzetes alternatíva.
