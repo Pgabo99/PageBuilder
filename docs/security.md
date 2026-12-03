@@ -12,7 +12,7 @@
 | Idegen hivatkozás mentéskor | a `media_id` és a `target_page_id` azonos webhelyhez tartozásának validálása |
 | XSS a komponensekben | Blade escaping; korlátozott Markdown (`html_input: strip`, `allow_unsafe_links: false`); URL-séma whitelist (`https`, `mailto`); nincs `v-html` szanitizálás nélkül |
 | XSS feltöltött fájlon keresztül | SVG tiltva; MIME-ellenőrzés tartalom alapján; UUID fájlnév; `X-Content-Type-Options: nosniff` |
-| Közös origin a publikált webhelyeken | a publikált oldalak nem tartalmaznak felhasználói JS-t; CSP a `/sites/` alatt |
+| Közös origin a publikált webhelyeken | a publikált oldalak nem tartalmaznak felhasználói JS-t; CSP a `/sites/` alatt: `default-src 'none'`, `script-src 'self'` (kizárólag a publikáláskor másolt `scroll-reveal.js`; a webhely könyvtárába felhasználói fájl nem kerülhet, az oldal-slug `[a-z0-9-]`, a kimenet csak `index.html`; inline és idegen origin tiltott) |
 | Privát média kiszivárgása | csak hitelesített végponton; `internal` Nginx-location; `Cache-Control: private, no-store`; path traversal ellen a DB-ből képzett útvonal |
 | CSRF | Sanctum SPA, XSRF-cookie |
 | Session-eltérítés | Secure, HttpOnly, SameSite cookie; regenerálás loginkor; érvénytelenítés logoutkor; Redis session |
