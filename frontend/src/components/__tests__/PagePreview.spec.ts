@@ -1180,7 +1180,7 @@ describe('PagePreview vizuális mód (insertable, interactive)', () => {
     expect(wrapper.emitted('select')).toEqual([['h'], ['h']])
 
     await wrapper.find('[data-component-id="k"]').trigger('keydown', { key: 'Enter' })
-    expect(wrapper.emitted('select')?.at(-1)).toEqual(['k'])
+    expect(wrapper.emitted('select')![2]).toEqual(['k'])
     expect(wrapper.emitted('select')).toHaveLength(3)
   })
 
