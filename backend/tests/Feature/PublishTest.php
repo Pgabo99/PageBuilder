@@ -1030,8 +1030,9 @@ describe('belépési animáció renderelése', function () {
         expect($html)
             ->not->toContain('<div class="anim ')
             ->toContain('<h1>Üdvözöllek</h1>')
-            ->toContain('@media (prefers-reduced-motion: reduce) { .anim { animation: none; } }')
+            ->toContain('@media (prefers-reduced-motion: reduce) { .anim { animation: none; }')
             ->not->toContain('<script');
+        expect(file_exists("{$this->dir}/proba/scroll-reveal.js"))->toBeFalse();
     });
 
     it('a láblécre nem kerül animáció, az oszlopba ágyazott komponensre és a konténerre igen', function () {
@@ -1051,6 +1052,107 @@ describe('belépési animáció renderelése', function () {
             ->toContain('<div class="anim anim--slide-left">')
             ->and(substr_count($html, '<div class="anim '))->toBe(2)
             ->and(substr($html, strpos($html, '</main>')))->not->toContain('class="anim');
+    });
+});
+
+describe('görgetésre induló animáció', function () {
+    it('a görgetéses komponens kapja az anim--scroll osztályt, az oldal a külső szkriptet, a webhely a fájlt', function () {
+        $this->index->update(['content' => [
+            ['id' => 'a', 'type' => 'heading', 'text' => 'Cím', 'level' => 1, 'animation' => 'slide-up', 'animation_trigger' => 'scroll'],
+            ['id' => 'b', 'type' => 'text', 'text' => 'Betöltésre', 'animation' => 'fade-in', 'animation_trigger' => 'load'],
+            ['id' => 'c', 'type' => 'text', 'text' => 'Alapértelmezett', 'animation' => 'fade-in'],
+        ]]);
+
+        runJob($this->website);
+
+        $html = file_get_contents("{$this->dir}/proba/index.html");
+        expect($html)
+            ->toContain('<div class="anim anim--slide-up anim--scroll">')
+            ->toContain('<div class="anim anim--fade-in">')
+            ->toContain('<script src="/sites/proba/scroll-reveal.js"></script>')
+            ->and(substr_count($html, 'anim--scroll"'))->toBe(1)
+            ->and(substr_count($html, '<script'))->toBe(1)
+            // A szkript a head-ben áll, hogy az animálandó elemek az első kirajzolás előtt rejthetők legyenek.
+            ->and(strpos($html, '<script'))->toBeLessThan(strpos($html, '</head>'));
+        expect(file_get_contents("{$this->dir}/proba/scroll-reveal.js"))
+            ->toBe(file_get_contents(resource_path('site/scroll-reveal.js')))
+            ->toContain('IntersectionObserver')
+            ->toContain('prefers-reduced-motion');
+    });
+
+    it('csak betöltésre induló animációnál nincs szkript és fájl', function () {
+        $this->index->update(['content' => [
+            ['id' => 'a', 'type' => 'heading', 'text' => 'Cím', 'level' => 1, 'animation' => 'slide-up', 'animation_trigger' => 'load'],
+        ]]);
+
+        runJob($this->website);
+
+        expect(file_get_contents("{$this->dir}/proba/index.html"))->not->toContain('<script')->not->toContain('anim--scroll"');
+        expect(file_exists("{$this->dir}/proba/scroll-reveal.js"))->toBeFalse();
+    });
+
+    it('animáció nélküli komponens, hibás vagy tömb indítás nem kapcsolja be a szkriptet', function () {
+        $this->index->update(['content' => [
+            ['id' => 'a', 'type' => 'text', 'text' => 'Nincs animáció', 'animation_trigger' => 'scroll'],
+            ['id' => 'b', 'type' => 'text', 'text' => 'Hibás', 'animation' => 'fade-in', 'animation_trigger' => '"><script>x</script>'],
+            ['id' => 'c', 'type' => 'text', 'text' => 'Tömb', 'animation' => 'fade-in', 'animation_trigger' => ['scroll']],
+        ]]);
+
+        runJob($this->website);
+
+        $html = file_get_contents("{$this->dir}/proba/index.html");
+        expect($html)->not->toContain('<script')->not->toContain('anim--scroll"')->not->toContain('x</script>');
+        expect(file_exists("{$this->dir}/proba/scroll-reveal.js"))->toBeFalse();
+    });
+
+    it('az oszlopba és az accordion részbe ágyazott görgetéses komponens is bekapcsolja', function () {
+        $this->index->update(['content' => [
+            ['id' => 'cols', 'type' => 'columns', 'columns' => [
+                ['id' => 'k1', 'items' => [['id' => 'h', 'type' => 'heading', 'text' => 'Bal', 'level' => 2, 'animation' => 'slide-left', 'animation_trigger' => 'scroll']]],
+                ['id' => 'k2', 'items' => []],
+            ]],
+        ]]);
+        runJob($this->website);
+        expect(file_get_contents("{$this->dir}/proba/index.html"))
+            ->toContain('<div class="anim anim--slide-left anim--scroll">')
+            ->toContain('scroll-reveal.js');
+
+        $this->index->update(['content' => [
+            ['id' => 'acc', 'type' => 'accordion', 'items' => [
+                ['id' => 'i1', 'title' => 'Rész', 'text' => 'Szöveg', 'components' => [
+                    ['id' => 'x', 'type' => 'text', 'text' => 'Belül', 'animation' => 'fade-in', 'animation_trigger' => 'scroll'],
+                ]],
+            ]],
+        ]]);
+        runJob($this->website);
+        expect(file_get_contents("{$this->dir}/proba/index.html"))
+            ->toContain('<div class="anim anim--fade-in anim--scroll">')
+            ->toContain('scroll-reveal.js');
+    });
+
+    it('a görgetéses szabály a rejtést csak a szkript osztályához köti, csökkentett mozgásnál nem rejt', function () {
+        $this->index->update(['content' => [
+            ['id' => 'a', 'type' => 'heading', 'text' => 'Cím', 'level' => 1, 'animation' => 'fade-in', 'animation_trigger' => 'scroll'],
+        ]]);
+
+        runJob($this->website);
+
+        expect(file_get_contents("{$this->dir}/proba/index.html"))
+            ->toContain('.pb-reveal .anim--scroll:not(.is-visible) { animation: none; opacity: 0; }')
+            ->toContain('.pb-reveal .anim--scroll:not(.is-visible) { opacity: 1; }');
+    });
+
+    it('republikáláskor a szkript eltűnik, ha már nincs görgetéses animáció', function () {
+        $this->index->update(['content' => [
+            ['id' => 'a', 'type' => 'heading', 'text' => 'Cím', 'level' => 1, 'animation' => 'fade-in', 'animation_trigger' => 'scroll'],
+        ]]);
+        runJob($this->website);
+        expect(file_exists("{$this->dir}/proba/scroll-reveal.js"))->toBeTrue();
+
+        $this->index->update(['content' => [['id' => 'a', 'type' => 'heading', 'text' => 'Cím', 'level' => 1]]]);
+        runJob($this->website);
+
+        expect(file_exists("{$this->dir}/proba/scroll-reveal.js"))->toBeFalse();
     });
 });
 

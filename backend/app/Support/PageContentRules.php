@@ -85,6 +85,9 @@ class PageContentRules
     /** A tartalmi komponensek választható belépési animációi (a lábléc kizárva); az üres érték: nincs animáció. */
     public const ANIMATIONS = ['fade-in', 'slide-up', 'slide-left', 'slide-right', 'scale-in'];
 
+    /** Az animáció indítása: oldalbetöltéskor (alapértelmezett) vagy amikor az elem láthatóvá válik. */
+    public const ANIMATION_TRIGGERS = ['load', 'scroll'];
+
     /** Az oszlopkonténer oszlopszáma és az oszloponkénti komponensek legnagyobb száma. */
     public const MIN_COLUMNS = 2;
 
@@ -143,6 +146,7 @@ class PageContentRules
 
         if ($type !== 'footer' && in_array($type, self::TYPES, true)) {
             $rules["$prefix.animation"] = ['nullable', 'string', Rule::in(self::ANIMATIONS)];
+            $rules["$prefix.animation_trigger"] = ['nullable', 'string', Rule::in(self::ANIMATION_TRIGGERS)];
         }
 
         if ($type === 'columns' && is_array($component['columns'] ?? null)) {

@@ -28,6 +28,7 @@ import {
   componentTypes,
   componentSummary,
   DIVIDER_OPTIONS,
+  ANIMATION_TRIGGERS,
   ENTRANCE_ANIMATIONS,
   HEADING_LEVEL_OPTIONS,
   HEADING_OPTIONS,
@@ -370,7 +371,7 @@ const typeIcon = computed(
         <SettingsGroup
           v-if="model.type !== 'footer'"
           title="Animáció"
-          :invalid="hasError('animation')"
+          :invalid="hasError('animation') || hasError('animation_trigger')"
         >
           <SelectField
             v-model="model.animation"
@@ -378,6 +379,15 @@ const typeIcon = computed(
             empty-label="Nincs animáció"
             :options="ENTRANCE_ANIMATIONS"
             :error="errors.animation"
+          />
+          <SelectField
+            v-if="model.animation"
+            v-model="model.animation_trigger"
+            label="Az animáció indítása"
+            empty-label="Oldalbetöltéskor"
+            :options="ANIMATION_TRIGGERS"
+            hint="JavaScript nélkül vagy csökkentett mozgásnál az elem azonnal látszik. Az előnézet kijelöléskor mindig lejátssza."
+            :error="errors.animation_trigger"
           />
         </SettingsGroup>
       </div>

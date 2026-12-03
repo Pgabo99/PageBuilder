@@ -710,6 +710,18 @@ describe('belépési animáció validálása', function () {
         ]);
     }
 
+    it('az animáció indítása (load, scroll) elfogadott és tárolódik, más érték nem', function () {
+        foreach (['load', 'scroll'] as $trigger) {
+            postAnimated($this, ['id' => 'h', 'type' => 'heading', 'text' => 'Cím', 'level' => 2, 'animation' => 'fade-in', 'animation_trigger' => $trigger])->assertCreated();
+        }
+        expect(Page::latest('id')->first()->content[0]['animation_trigger'])->toBe('scroll');
+
+        postAnimated($this, ['id' => 'h', 'type' => 'heading', 'text' => 'Cím', 'level' => 2, 'animation' => 'fade-in', 'animation_trigger' => 'hover'])
+            ->assertUnprocessable()->assertJsonValidationErrors('content.0.animation_trigger');
+        postAnimated($this, ['id' => 'f', 'type' => 'footer', 'copyright' => '© X', 'animation_trigger' => 'scroll'])->assertCreated();
+        expect(Page::latest('id')->first()->content[0])->not->toHaveKey('animation_trigger');
+    });
+
     it('mind az öt animáció elfogadott, és tárolódik', function (string $animation) {
         postAnimated($this, ['id' => 'h', 'type' => 'heading', 'text' => 'Cím', 'level' => 2, 'animation' => $animation])
             ->assertCreated();

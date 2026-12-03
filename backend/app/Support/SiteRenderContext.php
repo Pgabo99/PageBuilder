@@ -35,6 +35,9 @@ class SiteRenderContext
         public readonly Collection $pages,
     ) {}
 
+    /** A publikált webhely gyökerében lévő szkript neve (a SitePublisher másolja be). */
+    public const SCROLL_REVEAL_FILE = 'scroll-reveal.js';
+
     public function isIndex(Page $page): bool
     {
         return $this->pages->first()?->is($page) ?? false;
@@ -263,6 +266,51 @@ class SiteRenderContext
         return ($component['type'] ?? null) !== 'footer' && is_string($animation) && in_array($animation, PageContentRules::ANIMATIONS, true)
             ? $animation
             : null;
+    }
+
+    /** Az animáció görgetésre indul-e: csak animált komponensnél és engedélyezett értéknél. */
+    public function scrollTriggered(array $component): bool
+    {
+        return $this->animation($component) !== null && ($component['animation_trigger'] ?? null) === 'scroll';
+    }
+
+    /** Van-e az oldalon (a beágyazottakat is beleértve) görgetésre induló animáció: csak ekkor töltődik be a szkript. */
+    public function usesScrollAnimation(Page $page): bool
+    {
+        return $this->anyScrollTriggered(is_array($page->content) ? $page->content : []);
+    }
+
+    public function scrollRevealUrl(): string
+    {
+        return '/sites/'.$this->website->slug.'/'.self::SCROLL_REVEAL_FILE;
+    }
+
+    /** @param  array<mixed>  $components */
+    private function anyScrollTriggered(array $components): bool
+    {
+        foreach ($components as $component) {
+            if (! is_array($component)) {
+                continue;
+            }
+
+            if ($this->scrollTriggered($component)) {
+                return true;
+            }
+
+            foreach ((array) ($component['columns'] ?? []) as $column) {
+                if (is_array($column) && $this->anyScrollTriggered((array) ($column['items'] ?? []))) {
+                    return true;
+                }
+            }
+
+            foreach ((array) ($component['items'] ?? []) as $item) {
+                if (is_array($item) && $this->anyScrollTriggered((array) ($item['components'] ?? []))) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /** Az értesítés típusa; ismeretlen vagy hibás érték esetén információ. */

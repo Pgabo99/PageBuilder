@@ -57,7 +57,8 @@
         @keyframes pb-slide-left { from { opacity: 0; transform: translateX(1rem); } }
         @keyframes pb-slide-right { from { opacity: 0; transform: translateX(-1rem); } }
         @keyframes pb-scale-in { from { opacity: 0; transform: scale(.95); } }
-        @media (prefers-reduced-motion: reduce) { .anim { animation: none; } }
+        .pb-reveal .anim--scroll:not(.is-visible) { animation: none; opacity: 0; }
+        @media (prefers-reduced-motion: reduce) { .anim { animation: none; } .pb-reveal .anim--scroll:not(.is-visible) { opacity: 1; } }
         .heading--small, .heading--medium, .heading--large, .heading--xlarge { line-height: 1.25; overflow-wrap: anywhere; }
         .heading--small { font-size: 1.25rem; }
         .heading--medium { font-size: 1.75rem; }
@@ -126,6 +127,9 @@
         .button-wrap--center { text-align: center; }
         .button-wrap--right { text-align: right; }
     </style>
+@if ($site->usesScrollAnimation($page))
+    <script src="{{ $site->scrollRevealUrl() }}"></script>
+@endif
 </head>
 <body>
 @if ($pages->count() > 1)
