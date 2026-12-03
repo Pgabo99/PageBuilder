@@ -88,4 +88,4 @@ test('vizuális mód: beszúrás felül, között, alul, oszlopban és accordion
   await page.getByRole('button', { name: 'Kétoszlopos', exact: true }).click()
   await expect(page.locator('.editor-grid')).toBeVisible()
   await expect(page.getByText('Mentve', { exact: true })).toBeVisible()
-});
+})

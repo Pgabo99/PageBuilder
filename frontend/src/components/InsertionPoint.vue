@@ -20,6 +20,12 @@ const root = useTemplateRef<HTMLElement>('root')
 const trigger = useTemplateRef<HTMLButtonElement>('trigger')
 const open = ref(false)
 
+// A pontok megkülönböztethető neve (képernyőolvasó): a hely sorszáma, beágyazva a jelzéssel.
+const label = computed(
+  () =>
+    `Komponens beszúrása ide (${props.path.parentId === null ? '' : 'beágyazva, '}${props.path.index + 1}. hely)`,
+)
+
 const disabled = computed(() =>
   open.value
     ? (Object.fromEntries(
@@ -68,8 +74,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown)
       ref="trigger"
       class="insertion-point__btn"
       type="button"
-      aria-label="Komponens beszúrása ide"
-      aria-haspopup="true"
+      :aria-label="label"
       :aria-expanded="open"
       :aria-controls="`${uid}-panel`"
       @click="toggle"
@@ -90,12 +95,16 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown)
   align-items: center;
   /* A pont a vászon elemei közé esik: a vászon betűszíne és igazítása nem öröklődik. */
   color: var(--color-text);
+  font-family: var(--font);
   font-size: var(--text-md);
+  line-height: var(--leading-normal);
+  overflow-wrap: normal;
   text-align: left;
 }
 
 /* A gomb sávja vékony vonal, amely fölé érve, fókuszban és megnyitva kiemelkedik; érintőképernyőn mindig látszik. */
 .insertion-point__btn {
+  position: relative;
   display: flex;
   width: 100%;
   min-height: 1.5rem;
@@ -106,7 +115,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown)
   background: none;
   border: 0;
   cursor: pointer;
-  opacity: 0.35;
+  opacity: 0.55;
   transition: opacity var(--motion-fast) var(--ease);
 }
 

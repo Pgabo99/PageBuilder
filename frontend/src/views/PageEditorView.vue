@@ -679,7 +679,10 @@ h2 {
   box-shadow: var(--shadow-sm);
   /* A vászon a publikált oldal színeit viszi: a szerkesztő a felület színeit kapja vissza. */
   color: var(--color-text);
+  font-family: var(--font);
   font-size: var(--text-md);
+  line-height: var(--leading-normal);
+  overflow-wrap: normal;
   text-align: left;
 }
 

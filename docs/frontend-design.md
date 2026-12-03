@@ -192,7 +192,6 @@ Közös design tokenek CSS változókban; a vászon és a publikált kimenet azo
 - Szabályok (a backenddel összhangban): oszlopba nem tehető oszlopkonténer és lábléc, accordion részbe oszlopkonténer, accordion és lábléc sem; oszlop és rész legfeljebb 20, az oldal legfeljebb 100 komponenst tartalmazhat a beágyazottakkal együtt; oldalanként legfeljebb egy lábléc. Tiltott beszúrásnál az `insertAt` `null`-t ad, az `insertionError` magyar indoklást (a választó `disabled` tiltásához).
 - A `PageEditorView.add()` és a felső szintű választó tiltásai erre épülnek (viselkedés-megőrzően). A `NestedComponentList` egyelőre saját, azonos szabályú logikát használ; a vizuális mód beszúrási pontjai (#300) közös útvonalon az `insertAt`-ot hívják.
 
-
 ### Szerkesztési módok (kétoszlopos, vizuális)
 
 - Két nézet ugyanazon az adatmodellen: a `usePageEditor` adja az állapotot (`form`, mentés, aktív elem, lista-műveletek), a `PageEditorView` csak nézet-állapotot és DOM-ot (fókusz, húzás) tart. A módváltás nem újramountol és nem veszít adatot.

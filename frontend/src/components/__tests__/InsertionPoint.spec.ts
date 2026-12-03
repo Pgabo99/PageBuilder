@@ -27,7 +27,7 @@ describe('InsertionPoint', () => {
     })
     const button = wrapper.find('.insertion-point__btn')
 
-    expect(button.attributes('aria-label')).toBe('Komponens beszúrása ide')
+    expect(button.attributes('aria-label')).toBe('Komponens beszúrása ide (1. hely)')
     expect(button.attributes('aria-expanded')).toBe('false')
     expect(wrapper.find('.picker').exists()).toBe(false)
 
