@@ -2,7 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 
 import type { PageComponent } from '@/types/content'
-import type { InsertPath } from '@/utils/components'
+import { COMPONENT_DRAG_TYPE, MOVE_DRAG_TYPE, type InsertPath } from '@/utils/components'
 
 import InsertionPoint from '../InsertionPoint.vue'
 
@@ -100,6 +100,76 @@ describe('InsertionPoint', () => {
     expect(item(wrapper, 'Oszlopok').attributes('disabled')).toBeDefined()
     expect(item(wrapper, 'Lábléc').attributes('disabled')).toBeDefined()
     expect(item(wrapper, 'Címsor').attributes('disabled')).toBeUndefined()
+    wrapper.unmount()
+  })
+})
+
+describe('InsertionPoint húzás-célpont', () => {
+  const transfer = (data: Record<string, string>) => ({
+    types: Object.keys(data),
+    getData: (key: string) => data[key] ?? '',
+    dropEffect: '',
+  })
+  const mountPoint = (path: InsertPath = { parentId: null, index: 2 }) =>
+    mount(InsertionPoint, { props: { path, content: [] }, attachTo: document.body })
+
+  it('új komponenst elenged: insert az útvonallal, a kiemelés megszűnik', async () => {
+    const wrapper = mountPoint()
+    const dataTransfer = transfer({ [COMPONENT_DRAG_TYPE]: 'heading' })
+
+    await wrapper.find('.insertion-point').trigger('dragover', { dataTransfer })
+    expect(wrapper.find('.insertion-point').classes()).toContain('insertion-point--over')
+    await wrapper.find('.insertion-point').trigger('drop', { dataTransfer })
+
+    expect(wrapper.emitted('insert')).toEqual([['heading', { parentId: null, index: 2 }]])
+    expect(wrapper.find('.insertion-point').classes()).not.toContain('insertion-point--over')
+    wrapper.unmount()
+  })
+
+  it('átrendezést csak a legfelső szintű pont fogad el', async () => {
+    const top = mountPoint()
+    await top
+      .find('.insertion-point')
+      .trigger('drop', { dataTransfer: transfer({ [MOVE_DRAG_TYPE]: '0' }) })
+    expect(top.emitted('move')).toEqual([[0, { parentId: null, index: 2 }]])
+
+    const nested = mountPoint({ parentId: 'c', slot: 'c1', index: 0 })
+    const dataTransfer = transfer({ [MOVE_DRAG_TYPE]: '0' })
+    await nested.find('.insertion-point').trigger('dragover', { dataTransfer })
+    await nested.find('.insertion-point').trigger('drop', { dataTransfer })
+    expect(nested.find('.insertion-point').classes()).not.toContain('insertion-point--over')
+    expect(nested.emitted('move')).toBeUndefined()
+    top.unmount()
+    nested.unmount()
+  })
+
+  it('ismeretlen komponenstípust és üres átrendezési adatot nem fogad el', async () => {
+    const wrapper = mountPoint()
+    const point = wrapper.find('.insertion-point')
+
+    await point.trigger('drop', {
+      dataTransfer: transfer({ [COMPONENT_DRAG_TYPE]: 'nincs-ilyen' }),
+    })
+    await point.trigger('drop', { dataTransfer: transfer({ [MOVE_DRAG_TYPE]: '' }) })
+    await point.trigger('drop', {
+      dataTransfer: transfer({ [COMPONENT_DRAG_TYPE]: '', [MOVE_DRAG_TYPE]: '0' }),
+    })
+
+    expect(wrapper.emitted('insert')).toBeUndefined()
+    expect(wrapper.emitted('move')).toBeUndefined()
+    wrapper.unmount()
+  })
+
+  it('idegen húzott adatot (pl. fájl, szöveg) nem fogad el', async () => {
+    const wrapper = mountPoint()
+    const dataTransfer = transfer({ 'text/plain': 'valami' })
+
+    await wrapper.find('.insertion-point').trigger('dragover', { dataTransfer })
+    await wrapper.find('.insertion-point').trigger('drop', { dataTransfer })
+
+    expect(wrapper.find('.insertion-point').classes()).not.toContain('insertion-point--over')
+    expect(wrapper.emitted('insert')).toBeUndefined()
+    expect(wrapper.emitted('move')).toBeUndefined()
     wrapper.unmount()
   })
 })

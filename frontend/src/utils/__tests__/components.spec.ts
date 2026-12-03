@@ -9,6 +9,7 @@ import {
   countComponents,
   insertAt,
   insertionError,
+  moveToGap,
   MAX_PAGE_COMPONENTS,
   groupComponentTypes,
   ENTRANCE_ANIMATIONS,
@@ -759,5 +760,22 @@ describe('insertAt és insertionError', () => {
       'nem található',
     )
     expect(insertAt(content, { parentId: 'c', slot: 'nincs', index: 0 }, h('x'))).toBeNull()
+  })
+})
+
+describe('moveToGap', () => {
+  it('lefelé húzva a rés előtti helyre kerül, felfelé húzva a rés helyére', () => {
+    expect(moveToGap(4, 0, 3)).toBe(2)
+    expect(moveToGap(4, 0, 4)).toBe(3)
+    expect(moveToGap(4, 3, 0)).toBe(0)
+    expect(moveToGap(4, 2, 1)).toBe(1)
+  })
+
+  it('a saját helyére (előtte vagy utána) húzva nem változtat, érvénytelen bemenetre null', () => {
+    expect(moveToGap(4, 1, 1)).toBeNull()
+    expect(moveToGap(4, 1, 2)).toBeNull()
+    expect(moveToGap(4, -1, 2)).toBeNull()
+    expect(moveToGap(4, 4, 0)).toBeNull()
+    expect(moveToGap(4, Number.NaN, 0)).toBeNull()
   })
 })

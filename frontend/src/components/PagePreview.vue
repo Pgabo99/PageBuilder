@@ -21,6 +21,7 @@ import {
   MAX_ACCORDION_ITEMS,
   MAX_CARDS,
   GROUP_EXCLUDED_TYPES,
+  MOVE_DRAG_TYPE,
   type InsertPath,
   MAX_COLUMN_ITEMS,
   MAX_COLUMNS,
@@ -55,6 +56,8 @@ const props = defineProps<{
   activeId?: string | null
   /** Oszlopba ágyazott előnézet: nincs saját téma és keret, a szülőtől örököl. */
   nested?: boolean
+  /** A legfelső szintű elemek (a lábléc kivételével) húzhatók: a `reorder-start`/`reorder-end` jelez. */
+  reorderable?: boolean
   /** Beszúrási pontok (`insert` slot) az elemek között. */
   insertable?: boolean
   /** Nem rejtett a képernyőolvasók elől (a slotok tartalma elérhető). */
@@ -71,7 +74,11 @@ defineSlots<{
 
 // Interaktív módban az elemek billentyűzettel is kijelölhetők (Enter, szóköz); a beágyazott elemek billentyűje nem
 // jelöli ki a szülőjüket (csak a saját elem eseménye számít).
-const emit = defineEmits<{ select: [id: string] }>()
+const emit = defineEmits<{
+  select: [id: string]
+  'reorder-start': [index: number]
+  'reorder-end': []
+}>()
 const hasAfterItem = 'after-item' in useSlots()
 
 function itemAttrs(component: PageComponent): Record<string, unknown> {
@@ -86,6 +93,21 @@ function itemAttrs(component: PageComponent): Record<string, unknown> {
       ? `${componentLabel(component.type)} (Enter: kijelölés)`
       : `${componentLabel(component.type)}: ${componentSummary(component)}`,
     ...(container ? { 'aria-current': active ? 'true' : undefined } : { 'aria-pressed': active }),
+    ...(props.reorderable && !props.nested && component.type !== 'footer'
+      ? {
+          draggable: true,
+          onDragstart: (event: DragEvent) => {
+            if (event.target !== event.currentTarget) return
+            const index = props.components.indexOf(component)
+            if (event.dataTransfer) {
+              event.dataTransfer.effectAllowed = 'move'
+              event.dataTransfer.setData(MOVE_DRAG_TYPE, String(index))
+            }
+            emit('reorder-start', index)
+          },
+          onDragend: () => emit('reorder-end'),
+        }
+      : {}),
     onKeydown: (event: KeyboardEvent) => {
       if (event.target !== event.currentTarget) return
       if (event.key !== 'Enter' && event.key !== ' ') return

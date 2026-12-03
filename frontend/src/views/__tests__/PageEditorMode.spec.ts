@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ValidationError } from '@/api/client'
 import { pagesApi } from '@/api/pages'
 import { websitesApi } from '@/api/websites'
+import { COMPONENT_DRAG_TYPE } from '@/utils/components'
 import { useConfirm } from '@/composables/useConfirm'
 import router from '@/router'
 import { useAuthStore } from '@/stores/auth'
@@ -454,6 +455,109 @@ describe('PageEditorView szerkesztési mód', () => {
         expect(router.currentRoute.value.path).toBe('/pages/4')
         expect(headings(wrapper)).toEqual(['Másik'])
         expect(wrapper.text()).not.toContain('Nem mentett módosítások')
+      })
+    })
+
+    describe('húzás', () => {
+      const tops = (wrapper: VueWrapper) =>
+        wrapper
+          .findAll('.visual-editor .preview__item')
+          .map((el) => el.attributes('data-component-id'))
+      const dragData = () => {
+        const data: Record<string, string> = {}
+        return {
+          data,
+          effectAllowed: '',
+          dropEffect: '',
+          get types() {
+            return Object.keys(data)
+          },
+          setData: (key: string, value: string) => void (data[key] = value),
+          getData: (key: string) => data[key] ?? '',
+        }
+      }
+      const status = (wrapper: VueWrapper) => wrapper.find('.visual-editor [role="status"]')
+
+      it('az oldalsávból húzott komponens a beszúrási pontra esik, bejelentéssel', async () => {
+        const wrapper = await visual()
+        const dataTransfer = dragData()
+        const item = wrapper
+          .findAll('.editor-sidebar .picker__items li')
+          .find((li) => li.find('.picker__label').text() === 'Elválasztó')!
+
+        await item.trigger('dragstart', { dataTransfer })
+        expect(wrapper.find('.visual-editor').attributes('data-dragging')).toBeDefined()
+        await wrapper.findAll('.insertion-point')[1]!.trigger('drop', { dataTransfer })
+        await flushPromises()
+        await item.trigger('dragend')
+
+        expect(tops(wrapper)).toHaveLength(3)
+        expect(tops(wrapper)[0]).toBe('a')
+        expect(tops(wrapper)[2]).toBe('b')
+        expect(status(wrapper).text()).toContain('Komponens beszúrva: Elválasztó')
+        expect(wrapper.find('.visual-editor').attributes('data-dragging')).toBeUndefined()
+      })
+
+      it('a tiltott beszúrás (második lábléc) nem módosít, és az okot bejelenti', async () => {
+        vi.mocked(pagesApi.get).mockResolvedValue({
+          ...structuredClone(page),
+          content: [{ id: 'f', type: 'footer', copyright: '©', links: [] }],
+        })
+        const wrapper = await visual()
+        const dataTransfer = dragData()
+        dataTransfer.setData(COMPONENT_DRAG_TYPE, 'footer')
+
+        await wrapper.findAll('.insertion-point')[0]!.trigger('drop', { dataTransfer })
+        await flushPromises()
+
+        expect(tops(wrapper)).toEqual(['f'])
+        expect(status(wrapper).text()).toContain('A beszúrás nem lehetséges')
+        expect(wrapper.text()).not.toContain('Nem mentett módosítások')
+      })
+
+      it('a vásznon húzott elem a másik beszúrási pontra átrendeződik', async () => {
+        const wrapper = await visual()
+        const dataTransfer = dragData()
+        const first = wrapper.find('.visual-editor .preview__item[data-component-id="a"]')
+        expect(first.attributes('draggable')).toBe('true')
+
+        await first.trigger('dragstart', { dataTransfer })
+        await wrapper.findAll('.insertion-point')[2]!.trigger('drop', { dataTransfer })
+        await flushPromises()
+
+        expect(tops(wrapper)).toEqual(['b', 'a'])
+        expect(status(wrapper).text()).toContain('Komponens áthelyezve')
+        expect(wrapper.text()).toContain('Nem mentett módosítások')
+      })
+
+      it('megszakított húzás (elengedés nélkül) és a saját helyére ejtés nem módosít', async () => {
+        const wrapper = await visual()
+        const first = wrapper.find('.visual-editor .preview__item[data-component-id="a"]')
+
+        const cancelled = dragData()
+        await first.trigger('dragstart', { dataTransfer: cancelled })
+        await first.trigger('dragend')
+        expect(tops(wrapper)).toEqual(['a', 'b'])
+        expect(wrapper.find('.visual-editor').attributes('data-dragging')).toBeUndefined()
+
+        const same = dragData()
+        await first.trigger('dragstart', { dataTransfer: same })
+        await wrapper.findAll('.insertion-point')[1]!.trigger('drop', { dataTransfer: same })
+        await flushPromises()
+        expect(tops(wrapper)).toEqual(['a', 'b'])
+        expect(wrapper.text()).not.toContain('Nem mentett módosítások')
+      })
+
+      it('a lábléc nem húzható', async () => {
+        vi.mocked(pagesApi.get).mockResolvedValue({
+          ...structuredClone(page),
+          content: [{ id: 'f', type: 'footer', copyright: '©', links: [] }],
+        })
+        const wrapper = await visual()
+
+        expect(
+          wrapper.find('.visual-editor .preview__footer').attributes('draggable'),
+        ).toBeUndefined()
       })
     })
   })
