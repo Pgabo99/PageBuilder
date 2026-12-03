@@ -81,16 +81,12 @@ function choose(type: ComponentType): void {
   close()
 }
 
+// A húzható elem a `<li>` (a Firefox a `<button>`-t nem húzza); az egyedi MIME nem íródik be szövegmezőbe.
 function onDragStart(type: ComponentType, event: DragEvent): void {
-  if (props.disabled?.[type]) {
-    event.preventDefault()
-    return
-  }
+  if (!props.inline) return
   if (event.dataTransfer) {
     event.dataTransfer.effectAllowed = 'copy'
     event.dataTransfer.setData(COMPONENT_DRAG_TYPE, type)
-    // Egyes böngészők adat nélkül nem indítanak húzást.
-    event.dataTransfer.setData('text/plain', type)
   }
   emit('dragstart', type)
 }
@@ -175,17 +171,20 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown)
           </h3>
           <AppCollapse :id="`${uid}-${group.id}`" :open="isOpen(group.id)">
             <ul class="picker__items">
-              <li v-for="item in group.items" :key="item.type">
+              <li
+                v-for="item in group.items"
+                :key="item.type"
+                :draggable="inline ? !disabled?.[item.type] : undefined"
+                @dragstart="onDragStart(item.type, $event)"
+                @dragend="inline && emit('dragend')"
+              >
                 <button
                   class="picker__item"
                   type="button"
                   :disabled="Boolean(disabled?.[item.type])"
                   :aria-describedby="disabled?.[item.type] ? `${uid}-${item.type}-why` : undefined"
-                  :draggable="inline ? true : undefined"
                   data-nav
                   @click="choose(item.type)"
-                  @dragstart="inline && onDragStart(item.type, $event)"
-                  @dragend="inline && emit('dragend')"
                 >
                   <AppIcon :name="item.icon" kind="type" />
                   <span class="picker__label">{{ item.label }}</span>

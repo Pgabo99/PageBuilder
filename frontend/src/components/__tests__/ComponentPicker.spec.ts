@@ -205,12 +205,23 @@ describe('ComponentPicker inline mód', () => {
     expect(wrapper.find('.picker__why').text()).toBe('Betelt.')
     await item.trigger('click')
     expect(wrapper.emitted('select')).toBeUndefined()
+    expect(item.element.closest('li')!.getAttribute('draggable')).toBe('false')
+    wrapper.unmount()
+  })
+
+  it('a nyilak inline módban is léptetnek az elemek között', async () => {
+    const wrapper = await mountInline()
+    const search = wrapper.find('.picker__search')
+
+    ;(search.element as HTMLElement).focus()
+    await search.trigger('keydown', { key: 'ArrowDown' })
+    expect(document.activeElement).toBe(wrapper.find('.picker__category').element)
     wrapper.unmount()
   })
 
   it('az elemek húzhatók: dragstart a típust a dataTransferbe írja és jelez, dragend jelez', async () => {
     const wrapper = await mountInline()
-    const item = wrapper.find('.picker__item')
+    const item = wrapper.find('.picker__items li')
     const data = new Map<string, string>()
     const dataTransfer = {
       effectAllowed: '',
@@ -222,6 +233,8 @@ describe('ComponentPicker inline mód', () => {
     expect(wrapper.emitted('dragstart')).toHaveLength(1)
     const type = wrapper.emitted('dragstart')![0]![0]
     expect(data.get(COMPONENT_DRAG_TYPE)).toBe(type)
+    expect([...data.keys()]).toEqual([COMPONENT_DRAG_TYPE])
+    expect(dataTransfer.effectAllowed).toBe('copy')
 
     await item.trigger('dragend')
     expect(wrapper.emitted('dragend')).toHaveLength(1)
@@ -231,8 +244,9 @@ describe('ComponentPicker inline mód', () => {
   it('az alapmód elemei nem húzhatók', async () => {
     const wrapper = await mountPicker()
 
-    expect(wrapper.find('.picker__item').attributes('draggable')).toBeUndefined()
-    await wrapper.find('.picker__item').trigger('dragstart')
+    const li = wrapper.find('.picker__items li')
+    expect(li.attributes('draggable')).toBeUndefined()
+    await li.trigger('dragstart', { dataTransfer: { setData: () => undefined } })
     expect(wrapper.emitted('dragstart')).toBeUndefined()
     wrapper.unmount()
   })
