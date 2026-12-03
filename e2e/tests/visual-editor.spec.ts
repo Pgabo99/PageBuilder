@@ -7,6 +7,7 @@ const points = (page: Page) => page.getByRole('button', { name: 'Komponens besz�
 async function insert(page: Page, point: number, label: string): Promise<void> {
   await points(page).nth(point).click()
   await page
+    .locator('.insertion-point')
     .getByRole('group', { name: 'Komponens hozzáadása' })
     .getByRole('button', { name: label, exact: true })
     .click()
@@ -57,7 +58,7 @@ test('vizuális mód: beszúrás felül, között, alul, oszlopban és accordion
     name: 'Komponens beszúrása ide',
   })
   await columnPoints.first().click()
-  const picker = page.getByRole('group', { name: 'Komponens hozzáadása' })
+  const picker = page.locator('.insertion-point').getByRole('group', { name: 'Komponens hozzáadása' })
   await expect(picker.getByRole('button', { name: 'Oszlopok', exact: true })).toBeDisabled()
   await expect(picker.getByRole('button', { name: 'Lábléc', exact: true })).toBeDisabled()
   await picker.getByRole('button', { name: 'Címsor', exact: true }).click()
@@ -73,6 +74,7 @@ test('vizuális mód: beszúrás felül, között, alul, oszlopban és accordion
   await canvas.locator('.preview__accordion summary').first().click()
   await partPoint.first().click()
   await page
+    .locator('.insertion-point')
     .getByRole('group', { name: 'Komponens hozzáadása' })
     .getByRole('button', { name: 'Elválasztó', exact: true })
     .click()
