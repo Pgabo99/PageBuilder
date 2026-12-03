@@ -253,6 +253,8 @@ onBeforeRouteLeave(confirmLeave)
 // mentetlen módosítást; a lekérdezés- vagy hash-váltás nem oldalváltás.
 onBeforeRouteUpdate((to, from) => to.params.id === from.params.id || confirmLeave())
 watch(pageId, () => void load())
+// A húzás vége (`dragend`) elmaradhat, ha a forráselem húzás közben eltűnik (módváltás, oldalváltás).
+watch([pageId, editorMode], () => (visualDragging.value = false))
 onMounted(() => {
   window.addEventListener('beforeunload', warnBeforeUnload)
   void load()
@@ -454,6 +456,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnBeforeUnloa
         ref="visualEl"
         class="visual-editor"
         :data-dragging="visualDragging || undefined"
+        @drop="visualDragging = false"
         aria-label="Vizuális szerkesztő"
       >
         <p class="sr-only" role="status" aria-live="polite">{{ announcement }}</p>

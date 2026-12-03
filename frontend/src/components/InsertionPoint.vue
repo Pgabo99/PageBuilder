@@ -95,12 +95,16 @@ function onDrop(event: DragEvent): void {
   over.value = false
   if (!accepts(event)) return
   event.preventDefault()
-  const type = event.dataTransfer?.getData(COMPONENT_DRAG_TYPE)
-  if (type) {
-    emit('insert', type as ComponentType, props.path)
+  const types = Array.from(event.dataTransfer?.types ?? [])
+  if (types.includes(COMPONENT_DRAG_TYPE)) {
+    // Kívülről érkező adat: csak ismert komponenstípus fogadható el.
+    const type = event.dataTransfer?.getData(COMPONENT_DRAG_TYPE)
+    const known = componentTypes.find((item) => item.type === type)
+    if (known) emit('insert', known.type, props.path)
     return
   }
-  const from = Number(event.dataTransfer?.getData(MOVE_DRAG_TYPE))
+  const raw = event.dataTransfer?.getData(MOVE_DRAG_TYPE) ?? ''
+  const from = raw === '' ? Number.NaN : Number(raw)
   if (Number.isInteger(from)) emit('move', from, props.path)
 }
 

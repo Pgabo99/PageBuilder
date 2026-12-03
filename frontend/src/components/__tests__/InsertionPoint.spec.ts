@@ -143,6 +143,23 @@ describe('InsertionPoint húzás-célpont', () => {
     nested.unmount()
   })
 
+  it('ismeretlen komponenstípust és üres átrendezési adatot nem fogad el', async () => {
+    const wrapper = mountPoint()
+    const point = wrapper.find('.insertion-point')
+
+    await point.trigger('drop', {
+      dataTransfer: transfer({ [COMPONENT_DRAG_TYPE]: 'nincs-ilyen' }),
+    })
+    await point.trigger('drop', { dataTransfer: transfer({ [MOVE_DRAG_TYPE]: '' }) })
+    await point.trigger('drop', {
+      dataTransfer: transfer({ [COMPONENT_DRAG_TYPE]: '', [MOVE_DRAG_TYPE]: '0' }),
+    })
+
+    expect(wrapper.emitted('insert')).toBeUndefined()
+    expect(wrapper.emitted('move')).toBeUndefined()
+    wrapper.unmount()
+  })
+
   it('idegen húzott adatot (pl. fájl, szöveg) nem fogad el', async () => {
     const wrapper = mountPoint()
     const dataTransfer = transfer({ 'text/plain': 'valami' })
