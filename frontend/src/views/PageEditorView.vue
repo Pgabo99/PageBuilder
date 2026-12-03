@@ -9,6 +9,7 @@ import BadgeLabel from '@/components/BadgeLabel.vue'
 import ComponentEditor from '@/components/ComponentEditor.vue'
 import ComponentPicker from '@/components/ComponentPicker.vue'
 import FormField from '@/components/FormField.vue'
+import InsertionPoint from '@/components/InsertionPoint.vue'
 import PagePreview from '@/components/PagePreview.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import StatusBlock from '@/components/StatusBlock.vue'
@@ -23,6 +24,7 @@ import {
   dropSlot,
   holdsComponent,
   slotTarget,
+  type InsertPath,
 } from '@/utils/components'
 
 const route = useRoute()
@@ -108,6 +110,12 @@ async function activate(id: string, focusField = false): Promise<void> {
 
 function add(type: ComponentType): void {
   const id = editor.add(type)
+  if (id) void activate(id, true)
+}
+
+// Beszúrás a vásznon: az új elem aktív és fókuszt kap (beágyazva a konténer szerkesztőjében).
+function insertComponent(type: ComponentType, path: InsertPath): void {
+  const id = editor.insert(type, path)
   if (id) void activate(id, true)
 }
 
@@ -249,6 +257,24 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnBeforeUnloa
             Nem mentett módosítások
           </BadgeLabel>
           <BadgeLabel v-else variant="success" dot role="status">Mentve</BadgeLabel>
+          <div v-if="editorMode === 'columns'" class="view-toggle" role="group" aria-label="Nézet">
+            <button
+              type="button"
+              class="view-toggle__btn"
+              :aria-pressed="view === 'edit'"
+              @click="view = 'edit'"
+            >
+              Szerkesztés
+            </button>
+            <button
+              type="button"
+              class="view-toggle__btn"
+              :aria-pressed="view === 'preview'"
+              @click="view = 'preview'"
+            >
+              Előnézet
+            </button>
+          </div>
           <div
             v-if="visualModeAvailable"
             class="view-toggle view-toggle--always"
@@ -270,24 +296,6 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnBeforeUnloa
               @click="setEditorMode('visual')"
             >
               Vizuális
-            </button>
-          </div>
-          <div v-if="editorMode === 'columns'" class="view-toggle" role="group" aria-label="Nézet">
-            <button
-              type="button"
-              class="view-toggle__btn"
-              :aria-pressed="view === 'edit'"
-              @click="view = 'edit'"
-            >
-              Szerkesztés
-            </button>
-            <button
-              type="button"
-              class="view-toggle__btn"
-              :aria-pressed="view === 'preview'"
-              @click="view = 'preview'"
-            >
-              Előnézet
             </button>
           </div>
           <button class="btn" type="button" :disabled="saving || !dirty" @click="save">
@@ -408,8 +416,8 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnBeforeUnloa
           </div>
         </aside>
       </div>
-      <!-- Vizuális mód: a vászon a publikált megjelenéssel; a kijelölt elem szerkesztője az elem alatt áll. A váltó a
-           beszúrási pontok (#300) elkészültéig rejtett. -->
+      <!-- Vizuális mód: a vászon a publikált megjelenéssel, `+` beszúrási pontokkal; a kijelölt elem szerkesztője az
+           elem alatt áll. -->
       <section v-else ref="visualEl" class="visual-editor" aria-label="Vizuális szerkesztő">
         <div class="preview-canvas">
           <PagePreview
@@ -419,8 +427,12 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnBeforeUnloa
             :palette="website?.palette"
             :active-id="activeId"
             interactive
+            insertable
             @select="onPreviewSelect"
           >
+            <template #insert="{ path }">
+              <InsertionPoint :path="path" :content="form.content" @insert="insertComponent" />
+            </template>
             <template #after-item="{ component, index }">
               <div
                 v-if="
@@ -667,7 +679,10 @@ h2 {
   box-shadow: var(--shadow-sm);
   /* A vászon a publikált oldal színeit viszi: a szerkesztő a felület színeit kapja vissza. */
   color: var(--color-text);
+  font-family: var(--font);
   font-size: var(--text-md);
+  line-height: var(--leading-normal);
+  overflow-wrap: normal;
   text-align: left;
 }
 

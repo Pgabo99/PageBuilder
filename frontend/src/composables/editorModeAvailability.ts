@@ -1,5 +1,5 @@
 /**
- * A vizuális szerkesztési mód választható-e. Addig hamis, amíg az alapvető vizuális szerkesztés (kijelölés,
- * szerkesztés, beszúrás) nem kész: használhatatlan, üres mód nem kerülhet a felhasználók elé (#154).
+ * A vizuális szerkesztési mód választható-e. A #154 részfeladatai alatt hamis volt (félkész mód nem kerülhetett a
+ * felhasználók elé); kikapcsolható, ha a módot egy kiadásból ki kell vezetni.
  */
-export const VISUAL_MODE_AVAILABLE = false
+export const VISUAL_MODE_AVAILABLE = true

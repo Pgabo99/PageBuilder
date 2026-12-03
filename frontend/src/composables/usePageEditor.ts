@@ -12,6 +12,7 @@ import {
   holdsComponent,
   insertAt,
   insertionError,
+  type InsertPath,
   moveItem,
   pageTargets,
   type PageTarget,
@@ -149,6 +150,15 @@ export function usePageEditor(pageId: Ref<number>, onSaveFailure?: (failure: Sav
     return component.id
   }
 
+  /** Új komponens tetszőleges (érvényes) helyre, akár beágyazva; szabálysértésnél `null` és a tartalom érintetlen. */
+  function insert(type: ComponentType, path: InsertPath): string | null {
+    const component = createComponent(type)
+    const next = insertAt(form.content, path, component)
+    if (!next) return null
+    form.content = next
+    return component.id
+  }
+
   function duplicate(index: number): string | null {
     const source = form.content[index]
     if (!source) return null
@@ -194,6 +204,7 @@ export function usePageEditor(pageId: Ref<number>, onSaveFailure?: (failure: Sav
     toggleComponent,
     topLevelDisabled,
     add,
+    insert,
     duplicate,
     remove,
     move,
