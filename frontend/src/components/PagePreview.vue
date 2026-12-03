@@ -111,7 +111,8 @@ const groupItems = (item: AccordionItem): PageComponent[] =>
     .filter((child) => !GROUP_EXCLUDED_TYPES.includes(child.type))
     .slice(0, MAX_GROUP_ITEMS)
 
-// A megjelenített sorrend indexe → a tartalomtömb indexe (a lábléc megjelenítve mindig a végén áll).
+// A beszúrási pont megjelenített indexe → a tartalomtömb indexe (a lábléc megjelenítve mindig a végén áll).
+// Beágyazva a megjelenített lista csak érvénytelen (a szabályokat sértő) adatnál rövidebb a tartalomnál.
 const footerIndex = computed(() =>
   props.nested ? -1 : props.components.findIndex((component) => component.type === 'footer'),
 )
@@ -402,7 +403,7 @@ const level = (value: number): number => Math.min(6, Math.max(1, Math.trunc(valu
         v-if="insertable"
         name="after-item"
         :component="component"
-        :index="contentIndex(shownIndex)"
+        :index="components.indexOf(component)"
       />
     </template>
     <slot

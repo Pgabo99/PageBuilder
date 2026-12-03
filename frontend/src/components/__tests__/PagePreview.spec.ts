@@ -1155,6 +1155,19 @@ describe('PagePreview vizuális mód (insertable, interactive)', () => {
     expect(wrapper.emitted('select')).toEqual([['b']])
   })
 
+  it('az after-item index a tartalombeli helyet adja akkor is, ha a lábléc nem a végén áll', () => {
+    const footer: PageComponent = { id: 'f', type: 'footer', copyright: '©', links: [] }
+    const wrapper = mount(PagePreview, {
+      props: { components: [components[0]!, footer, components[1]!], insertable: true },
+      slots: {
+        'after-item': ({ component, index }: { component: PageComponent; index: number }) =>
+          h('u', { class: 'after' }, `${component.id}${index}`),
+      },
+    })
+
+    expect(wrapper.findAll('.after').map((el) => el.text())).toEqual(['a0', 'b2', 'f1'])
+  })
+
   it('nincs hivatkozás vagy gomb elem, így semmi nem navigál', () => {
     const wrapper = mountWith(components)
 
