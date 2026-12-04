@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\Website;
 use App\Services\SitePublisher;
 use App\Support\Icons;
+use App\Support\Metrics;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
@@ -39,7 +40,7 @@ afterEach(fn () => (new Filesystem)->deleteDirectory($this->dir));
 
 function runJob(Website $website): void
 {
-    (new PublishWebsite($website->id))->handle(app(SitePublisher::class));
+    (new PublishWebsite($website->id))->handle(app(SitePublisher::class), app(Metrics::class));
 }
 
 describe('végpont', function () {
@@ -812,7 +813,7 @@ describe('job', function () {
     });
 
     it('nem létező webhelynél nem hibázik', function () {
-        (new PublishWebsite(999_999))->handle(app(SitePublisher::class));
+        (new PublishWebsite(999_999))->handle(app(SitePublisher::class), app(Metrics::class));
 
         expect(is_dir($this->dir))->toBeFalse();
     });
