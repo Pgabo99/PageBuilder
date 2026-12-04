@@ -13,7 +13,7 @@ Egyetemi Cloud és DevOps projekt: weboldalépítő alkalmazás szerkeszthető �
 
 ## Tervezett könyvtárszerkezet
 
-`backend/` (Laravel), `frontend/` (Vue), `e2e/` (Playwright), `load/` (k6), `docker/`, `deploy/` (Kustomize, Argo CD), `infra/` (Terraform, Grafana), `docs/`. Az útvonalalapú szabályok erre épülnek; ha a szerkezet változik, a `.claude/rules/*.md` `paths` mezőit is frissíteni kell.
+`backend/` (Laravel), `frontend/` (Vue), `e2e/` (Playwright), `load/` (k6, terv, még nem létezik), `docker/`, `scripts/`, `deploy/` (sima Kubernetes-manifestek, Argo CD; nincs Kustomize), `infra/` (Terraform, Grafana), `docs/`. Az útvonalalapú szabályok erre épülnek; ha a szerkezet változik, a `.claude/rules/*.md` `paths` mezőit is frissíteni kell.
 
 ## Kommunikáció
 

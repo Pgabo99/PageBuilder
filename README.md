@@ -2,7 +2,7 @@
 
 Vizuális weboldalszerkesztő egyetemi Cloud és DevOps beadandóhoz: webhelyek és oldalak előre definiált komponensekből, aszinkron statikus publikálás.
 
-**Stack:** Vue 3, TypeScript, Laravel, MySQL, Redis, Nginx, Docker Compose, GitHub Actions, Terraform és k3s/Argo CD manifesztek (Azure, nincs kitelepítve, clusteren nem futtatva), Prometheus, Grafana.
+**Stack:** Vue 3, TypeScript, Laravel, MySQL, Redis, Nginx, Docker Compose, GitHub Actions, Terraform és Kubernetes-manifesztek és Argo CD (Azure nincs kitelepítve; kind-en az Argo CD szinkron igazolt), Prometheus, Grafana.
 
 ## Dokumentáció
 
@@ -17,6 +17,10 @@ Vizuális weboldalszerkesztő egyetemi Cloud és DevOps beadandóhoz: webhelyek 
 - [Ütemterv (MVP)](docs/roadmap.md)
 - [Backlog](docs/backlog.md)
 - [AI audit](docs/ai-audit.md)
+- [Fogalomtár](docs/GLOSSARY.md)
+- [Külső komponensek licencei](docs/third-party-licenses.md)
+- [Képernyőképek (`docs/ui/`)](docs/ui/README.md)
+- [M6 terv és költségbecslés (archív)](docs/m6-terv.md)
 - [AI-használat](docs/ai-usage.md)
 
 ## Telepítés és futtatás

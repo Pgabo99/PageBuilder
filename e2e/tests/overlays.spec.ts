@@ -38,7 +38,9 @@ test('tooltip, toast és megerősítő ablak', async ({ page }) => {
 
   // Megerősítő ablak: veszélyes változat, a Mégsem nem töröl.
   await page.getByRole('link', { name: '← Vissza a webhelyhez' }).click()
-  await page.getByRole('button', { name: /műveletei$/ }).last().click()
+  // Az oldallista aszinkron töltődik; a „Webhely műveletei” menü azonnal ott van, ezért az oldal saját menüjét nevesítjük.
+  await expect(page.getByRole('link', { name: `Új cím ${id}` })).toBeVisible()
+  await page.getByRole('button', { name: `Új cím ${id} műveletei` }).click()
   await page.getByRole('menuitem', { name: 'Törlés' }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog).toBeVisible()
@@ -59,10 +61,12 @@ test('animációk: csökkentett mozgásnál a megerősítő ablak azonnal nyíli
   await createPage(page, `Oldal ${id}`, `oldal-${id}`)
   await page.getByRole('link', { name: '← Vissza a webhelyhez' }).click()
 
-  await page.getByRole('button', { name: /műveletei$/ }).last().click()
+  await expect(page.getByRole('link', { name: `Oldal ${id}` })).toBeVisible()
+  await page.getByRole('button', { name: `Oldal ${id} műveletei` }).click()
   await page.getByRole('menuitem', { name: 'Törlés' }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog).toBeVisible()
+  await expect(dialog.getByRole('heading', { name: 'Oldal törlése' })).toBeVisible()
   await expect(dialog).toHaveCSS('opacity', '1')
   await dialog.getByRole('button', { name: 'Mégsem' }).click()
   await expect(dialog).toBeHidden()
