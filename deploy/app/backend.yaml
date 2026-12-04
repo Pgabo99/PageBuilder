@@ -35,7 +35,7 @@ spec:
       initContainers:
         # A séma mindig a futtatott image-hez tartozik; ha a MySQL még nem kész, a konténer újraindul.
         - name: migrate
-          image: ghcr.io/pgabo99/pagebuilder-backend:4ba706501869e87bc1cf4940ba2d81473d5238de
+          image: ghcr.io/pgabo99/pagebuilder-backend:10fc7603741ac17088f45ff235f76ebf08499e5a
           command: ["php", "artisan", "migrate", "--force"]
           envFrom:
             - configMapRef:
@@ -72,7 +72,7 @@ spec:
               memory: 256Mi
       containers:
         - name: backend
-          image: ghcr.io/pgabo99/pagebuilder-backend:4ba706501869e87bc1cf4940ba2d81473d5238de
+          image: ghcr.io/pgabo99/pagebuilder-backend:10fc7603741ac17088f45ff235f76ebf08499e5a
           ports:
             - name: fastcgi
               containerPort: 9000
