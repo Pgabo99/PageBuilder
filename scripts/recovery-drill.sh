@@ -111,7 +111,7 @@ t_services="$(now)"
 step "Ellenőrzés a visszaállítás után"
 # (a) Adatbázis: a manifeszt-egyezést a restore.sh már ellenőrizte; itt a felhasználó, a webhely és az oldal is.
 for q in "users WHERE email='$slug@example.com'" "websites WHERE slug='$slug'" \
-  "pages WHERE website_id=(SELECT id FROM websites WHERE slug='$slug')"; do
+  "pages WHERE website_id=(SELECT id FROM \`$EXPECTED_DB\`.websites WHERE slug='$slug')"; do
   n="$(mysql_root -N -B -e "SELECT COUNT(*) FROM \`$EXPECTED_DB\`.$q" | tr -d '\r')"
   [ "$n" -ge 1 ] || die "az adatbázisból hiányzik: $q"
 done

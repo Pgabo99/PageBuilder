@@ -49,7 +49,8 @@ sites_manifest() {
   $DC exec -T nginx sh -c 'cd /var/www/sites && find . -type f ! -path "./.*" | sort | xargs -r sha256sum' | tr -d '\r'
 }
 # Ugyanez egy könyvtárra a hoszton (a mentésből kicsomagolt tartalomhoz).
-dir_manifest() { (cd "$1" && find . -type f | LC_ALL=C sort | xargs -r -d '\n' sha256sum); }
+# A sed a Windowson (Git Bash) kiírt bináris jelölőt ("*") egységesíti a konténer kimenetével.
+dir_manifest() { (cd "$1" && find . -type f | LC_ALL=C sort | xargs -r -d '\n' sha256sum | sed 's/^\([0-9a-f]*\) [ *]/\1  /'); }
 
 dump=""
 live=no
