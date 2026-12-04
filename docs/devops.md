@@ -10,22 +10,23 @@
 backend/    Laravel API (PHP-FPM image)
 frontend/   Vue SPA (build az Nginx image-be)
 e2e/        Playwright
-load/       k6 szkriptek
+load/       k6 szkriptek (terv, a könyvtár nem létezik)
 docker/     Dockerfile-ok, Nginx-konfiguráció (lokális és éles közös alap)
-deploy/     sima manifestek: app/ (az alkalmazás), argocd/ (Application)
-infra/      Terraform (bootstrap/, main/), Grafana dashboardok
+deploy/     sima Kubernetes-manifestek (nincs Kustomize): app/ (az alkalmazás), argocd/ (Application)
+infra/      Terraform (lapos, egyetlen stack), grafana/ (provisioning, dashboardok)
+scripts/    smoke, e2e, backup/restore, gitops, monitoring ellenőrzések
 docs/
 ```
 
 ## Lokális környezet (Docker Compose)
 
-Szolgáltatások: `nginx`, `backend` (PHP-FPM), `worker`, `scheduler`, `mysql`, `redis`, `frontend` (Vite dev szerver). Mindegyiken healthcheck van, az indítás `service_healthy` feltétellel. A gépen csak Docker és Git kell. Rögzített image tagek, commitolt lock fájlok, `.env.example`.
+Szolgáltatások: `nginx`, `backend` (PHP-FPM), `worker`, `mysql`, `redis`, `frontend` (Vite dev szerver). Mindegyiken healthcheck van, az indítás `service_healthy` feltétellel. A gépen csak Docker és Git kell. Rögzített image tagek, commitolt lock fájlok, `.env.example`.
 
 - A hitelesítő adatok egyetlen forrása a gyökér `.env`; a backend `DB_*` változóit a Compose adja, és ezek elsőbbséget élveznek a `backend/.env`-vel szemben.
 - Teszt-adatbázis: `<MYSQL_DATABASE>_testing`, külön, csak arra jogosult felhasználóval (`docker/mysql/init/`); a `phpunit.xml` `force="true"`-val a `mysql_testing` kapcsolatot, `array` sessiont és cache-t, `sync` queue-t ír elő.
 - A backend healthcheckje a PHP-FPM `/ping` végpontja (`cgi-fcgi`).
 - Nginx: egyetlen host port (`127.0.0.1:${NGINX_PORT:-8080}`); csak a `backend/public` van mountolva, így a `.env` és a többi backend-fájl nem érhető el HTTP-n; az `APP_URL`-t a Compose adja.
-- Publikált webhelyek: a `sites-data` kötet (`/var/www/sites`, `PUBLISH_PATH`): kizárólag a worker írja és törli (a webes PHP-FPM más felhasználóként fut, és nem is csatlakozik a kötetre), az Nginx csak olvassa. Az Nginx `/sites/{slug}/` alatt szolgálja ki (dev és prod konfig), `Content-Security-Policy: default-src 'none'` fejléccel, így a publikált oldalon semmilyen script nem fut; a rejtett (ideiglenes) könyvtárak tiltottak. Production Kubernetes-ben a megosztott kötet a T6-ban készül.
+- Publikált webhelyek: a `sites-data` kötet (`/var/www/sites`, `PUBLISH_PATH`): kizárólag a worker írja és törli (a webes PHP-FPM más felhasználóként fut, és nem is csatlakozik a kötetre), az Nginx csak olvassa. Az Nginx `/sites/{slug}/` alatt szolgálja ki (dev és prod konfig), `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'` fejléccel: inline és idegen origin scriptje nem fut, csak a publikáláskor másolt `scroll-reveal.js` (görgetéses animáció); a rejtett (ideiglenes) könyvtárak tiltottak. Production Kubernetes-ben a megosztott kötet a T6-ban készül.
 - Worker: a backend image-éből (`x-backend` anchor), `queue:work --timeout=60`, ami kisebb a Redis queue `retry_after` (90 s) értékénél; healthcheck: `pgrep`.
 - Közös origin: az Nginx az `/api`, `/sanctum`, `/up` útvonalat a Laravelhez, minden mást a Vite dev szerverhez (WebSocket/HMR) továbbít; a rejtett fájlokat mindkét irányban tiltja (kivétel a Vite `/node_modules/.vite/` függőségei). A frontend `node_modules` named volume-ban van; a HMR a `NGINX_PORT`-on, pollinggal (Windowsos bind mount) működik.
 - A `DB_TEST_*` változók és a tesztfelhasználó csak a lokális és a CI-környezetben léteznek; az éles backend környezetébe nem kerülnek (a `mysql_testing` kapcsolat ott hitelesítő adat nélkül nem használható).
@@ -54,7 +55,7 @@ Szolgáltatások: `nginx`, `backend` (PHP-FPM), `worker`, `scheduler`, `mysql`, 
 
 | Image | Tartalom | Build |
 |---|---|---|
-| `ghcr.io/<owner>/pagebuilder-backend` | PHP-FPM, Laravel; a worker és a scheduler is ezt használja más paranccsal | multi-stage (Composer → runtime), nem root |
+| `ghcr.io/<owner>/pagebuilder-backend` | PHP-FPM, Laravel; a worker is ezt használja más paranccsal | multi-stage (Composer → runtime), nem root |
 | `ghcr.io/<owner>/pagebuilder-nginx` | Nginx és a SPA buildje | multi-stage (Node build → Nginx), nem root |
 
 Tag: commit SHA; release esetén SemVer is.
@@ -86,7 +87,7 @@ Az Argo CD sync és a clusteres smoke teszt nem a PR-ágon fut, hanem a kézzel 
 
 - Az Argo CD a `main` ág `deploy/app` könyvtárát szinkronizálja (`deploy/argocd/application.yaml`: automated sync, self-heal, prune). A kézzel létrehozott `pagebuilder-secrets` nem része a gitnek, ezért a prune nem érinti.
 - A tag-commit PR-ban érkezik (a branch protection érvényben marad, lásd „Tag-bump PR”); alkalmazás-rollback: a tag-commit `git revert`-je; az Argo CD visszaállítja az előző image-et. Minden deploy és rollback commitként visszakereshető.
-- A webhely-tartalom rollbackje alkalmazásszintű ([publishing.md](publishing.md)), ettől független.
+- A weboldal felhasználói rollbackje **nincs megvalósítva** ([publishing.md](publishing.md)); az alkalmazás szintjén csak az atomi csere és az előző verzió megőrzése hibás publikálásnál (`SitePublisher`) létezik. Az alkalmazás-rollback (`git revert`) fent leírt módja is csak terv.
 
 ### Tag-bump PR
 
@@ -152,6 +153,7 @@ docker run --rm -v "$PWD/infra:/work" -w /work hashicorp/terraform:1.17.1 init
 - A k3s a hivatalos telepítővel (`get.k3s.io`) települ a `stable` csatornáról (`k3s_channel`); a kubeconfig csak rootnak olvasható.
 - Trivy `config` scan (2026-11-21): az NSG HTTP/HTTPS-szabálya (AZU-0047, CRITICAL) és a NIC publikus IP-je (AZU-0076) a publikus weboldal miatt szándékos; a tárolónaplózás, a CMK, az infrastruktúra-szintű titkosítás és a georedundancia (AZU-0057/0058/0060/0061) többletköltség vagy -komponens (Log Analytics, Key Vault, GRS), az MVP-ben nincs. A hálózati alapértelmezés (AZU-0012) javítva.
 - A VM leállítható (deallocate), amikor nincs használatban.
+- **Költségbecslés** (West Europe, Azure Retail Prices API, 2026-11-21, 730 óra/hó, becslés, nem számla): `Standard_B2s` (4 GB) VM, 64 GB Standard SSD és statikus IPv4 együtt ~43,6 USD/hó 24/7, ~8,6 USD/hó leállítva (lemez, IP, tároló). A 4 GB-os méret döntése: a becsült memóriaigény ~2,5–3,4 GB a ~3,8 GB használhatóból (mérés nélkül), túl szűk esetén `Standard_B2ms` (8 GB, ~70,1 USD/hó). A teljes számítás: [m6-terv](m6-terv.md) (archív). Az `apply` előtt külön jóváhagyás kell a `plan` és a költség ismeretében.
 
 ## Alkalmazás-manifesztek (`deploy/app`)
 
@@ -177,11 +179,11 @@ Sima manifestek, egy `pagebuilder` namespace-ben; az Argo CD ezt a könyvtárat 
 - Trivy `config` (2026-11-21), elfogadott találatok: CPU-limit hiánya (LOW, a throttling elkerülésére), UID/GID ≤ 10000 (LOW, az image-ek fix felhasználói), `ghcr.io` nem „megbízható registry” (MEDIUM, saját image-ek), a ConfigMap „érzékeny tartalma” (MEDIUM, téves: csak felhasználónevek és hosztok, a jelszavak Secretben).
 - A `APP_URL`, `SANCTUM_STATEFUL_DOMAINS` és `SESSION_SECURE_COOKIE` értékét a T6.3 (HTTPS, tényleges DNS-név) állítja át; addig a bejelentkezés `http://localhost`-ról (port-forward) használható.
 
-## Platformkomponensek a clusterben
+## Platformkomponensek a clusterben (terv, nem megvalósított)
 
-Argo CD, Sealed Secrets, cert-manager (ClusterIssuer: Let's Encrypt staging, majd production), kube-prometheus-stack (Alertmanager nélkül), mysqld-exporter, redis-exporter, blackbox exporter. Mindegyik deklaratívan, rögzített chartverzióval, erőforráskorlátokkal.
+Megvalósult belőle: csak az Argo CD (kind-en, a `gitops-check.sh`-ban). Terv: Argo CD, Sealed Secrets, cert-manager (ClusterIssuer: Let's Encrypt staging, majd production), kube-prometheus-stack (Alertmanager nélkül), mysqld-exporter, redis-exporter, blackbox exporter. Mindegyik deklaratívan, rögzített chartverzióval, erőforráskorlátokkal.
 
-## TLS
+## TLS (terv, nem megvalósított)
 
 - Hosztnév: `<label>.<region>.cloudapp.azure.com`.
 - Előbb Let's Encrypt staginggel teszteljük, siker után production. HTTP→HTTPS átirányítás.
@@ -221,7 +223,9 @@ Opcionális Compose-profil: `docker compose --profile monitoring up -d --wait` (
 - **Az exporter image-e saját Dockerfile-ból épül** (`docker/nginxlog-exporter/Dockerfile`, `scratch` alapú, nem root): a projekt hivatalos `v1.11.0` image-e 2023-ban Go 1.18.10-zel épült, és a Trivy 0.76.2 45 HIGH/CRITICAL találatot adott (4 CRITICAL, 41 HIGH), mind a Go standard könyvtárban; a projekt nem ad ki újabb image-et (az utolsó commit 2023-ból való). Ugyanez a módosítatlan forrás (`go install ...@v1.11.0`, a Go modulproxyról, sumdb-ellenőrzéssel) **Go 1.27.4-gyel** (`golang:1.27.4-alpine3.24`, digest-pinnelve) hibátlanul lefordul, és a Trivy az új image-en **0 HIGH/CRITICAL** találatot ad (1 MEDIUM, 1 UNKNOWN; titok nincs). A CI `images` jobja ezt az image-et is építi, és a production image-ekkel azonos Trivy-kapun (`--ignore-unfixed`, HIGH/CRITICAL blokkol) vizsgálja. Kockázat: a forrás karbantartatlan (nem kap javítást), és a Go-verzió frissítése a Dockerfile kézi feladata. Enyhítés: csak az opcionális profilban fut, a 4040-es portja nincs a hostra kiadva (csak a Prometheus éri el a Compose-hálózaton), a napló csak olvasható mount, nem root (`65534`), `read_only`, `cap_drop: ALL`, `no-new-privileges`, titkot nem kezel. A többi monitoring-image (Prometheus, blackbox, Grafana) pinnelt upstream kiadás, a CI nem vizsgálja.
 - **Leletek:** (1) a blackbox nem küld `Blackbox Exporter` User-Agentet, ezért az első szűrés a próbákat a valódi forgalomba engedte; a saját UA ezt javította; (2) az exporter a `method` címkét alapból csak a `$request` mezőből képzi; a minimális naplóformátumhoz a `relabel_configs` adja a `$request_method`-ból.
 
-## Megfigyelhetőség (bővített terv)
+## Megfigyelhetőség (bővített terv, nem megvalósított)
+
+Megvalósult: a fenti „Monitoring (helyi, megvalósítva)”. Nincs Laravel `/metrics`, JSON-napló, Application Insights, k6 és node-/kube-state-exporter.
 
 **Metrikaforrások:** Traefik (HTTP), Laravel `/metrics` (`promphp/prometheus_client_php`, Redis tároló, csak clusteren belül), node-exporter, kube-state-metrics, mysqld- és redis-exporter, backup- és restore-metrikák.
 
@@ -233,7 +237,7 @@ Opcionális Compose-profil: `docker compose --profile monitoring up -d --wait` (
 
 **Naplózás:** JSON a stdout-ra (Laravel `stderr` csatorna JSON formatterrel, Nginx JSON access log). A Loki opcionális.
 
-### SLI és SLO
+### SLI és SLO (terv; a megvalósult két szintetikus SLO fent van)
 
 | SLI | SLO (30 nap, hosszú távú cél) | Forrás |
 |---|---|---|
@@ -247,7 +251,9 @@ A beadandóban rövidebb ablakban, reprodukálható k6 terheléssel demonstrálj
 
 ## Titokkezelés
 
-Sealed Secrets (titkosítva a gitben). A controller kulcsa az Azure Key Vaultban van, amely a Terraform state-ben nem tárol titokértéket. A CI-titkok GitHub Secrets-ben vannak; GHCR-hez `GITHUB_TOKEN`. Visszaállítás és rotáció: `docs/runbooks/` (T8.3 feladat).
+**Megvalósult:** a clusterbeli titkok kézzel létrehozott `pagebuilder-secrets` Secretben vannak (lásd „Alkalmazás-manifesztek”), a CI csak `GITHUB_TOKEN`-t használ a GHCR-hez, a repóban placeholder `.env.example` van, és a `scripts/check-secrets.sh` ellenőriz ([security.md](security.md)).
+
+**Terv, nem megvalósított:** Sealed Secrets (titkosítva a gitben), a controller kulcsa Azure Key Vaultban, OIDC. Runbookok nincsenek (a `docs/runbooks/` nem létezik); a helyreállítás leírása a „Backup és restore” szakaszban van.
 
 ## Backup és restore (helyi, megvalósítva)
 
@@ -265,7 +271,9 @@ Sealed Secrets (titkosítva a gitben). A controller kulcsa az Azure Key Vaultban
   A két futás közti különbséget a környezet adja (Windowson a bind mount és a Docker Desktop lassabb); a CI a job összefoglalójába is kiírja a táblát. Az értékek nem általánosíthatók.
 - Korlát: a manifeszt a mentés után, külön készül, ezért folyamatos írás mellett nem pontos összehasonlítási alap (a gyakorlatban a restore külön adatbázisba tölt, és az eltérést jelzi). Hatókör: csak a MySQL.
 
-## Backup és restore (bővített terv)
+## Backup és restore (bővített terv, nem megvalósított)
+
+Megvalósult: a fenti helyi szkriptek; nincs CronJob, Azure-tároló, release-kötet és heti restore-teszt.
 
 | Elem | Érték |
 |---|---|
