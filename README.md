@@ -17,6 +17,7 @@ Vizuális weboldalszerkesztő egyetemi Cloud és DevOps beadandóhoz: webhelyek 
 - [Ütemterv (MVP)](docs/roadmap.md)
 - [Backlog](docs/backlog.md)
 - [AI audit](docs/ai-audit.md)
+- [AI-használat](docs/ai-usage.md)
 
 ## Telepítés és futtatás
 
