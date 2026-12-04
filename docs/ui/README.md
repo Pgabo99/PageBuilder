@@ -35,3 +35,5 @@ Belépési animáció (#204): `belepesi-animacio/` – az „Animáció” csopo
 Oszlopok közti áthelyezés (#286): `oszlopok-athelyezes/` – az „Áthelyezés: N. oszlopba” menüelem világos/sötét témában.
 
 Vizuális szerkesztő (#154): `visual-editor/` – a kétoszlopos (`columns-*`) és a vizuális (`visual-*`) mód világos/sötét témában, asztali (1280 px) és mobil (390 px) nézetben; a vizuális képeken az oldalsáv (mobilon összecsukva), a `+` beszúrási pontok és a kijelölt elem alatti szerkesztő látszik (demó adat).
+
+Beágyazott húzás (#304): `nested-drag/` – húzás közben a cél beszúrási pont (accordion rész) kiemelt, a húzott elem melletti, semmit sem változtató pontok halványak; világos és sötét téma, asztali nézet (demó adat).
