@@ -157,7 +157,9 @@ function moveToPoint(id: string, path: InsertPath): void {
     announcement.value = `Az áthelyezés nem lehetséges: ${reason}`
     return
   }
-  if (editor.moveTo(id, path)) {
+  if (!editor.moveTo(id, path)) {
+    announcement.value = 'Az áthelyezés nem változtat a sorrenden.'
+  } else {
     const now = locateComponent(form.content, id)?.path
     announcement.value = `Komponens áthelyezve: ${componentLabel(moved.type)}, ${(now?.index ?? 0) + 1}. hely${now?.parentId ? ' (beágyazva)' : ''}.`
   }
