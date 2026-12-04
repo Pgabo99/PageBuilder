@@ -9,6 +9,7 @@ import {
   componentTypes,
   insertionError,
   MOVE_DRAG_TYPE,
+  moveComponent,
   type InsertPath,
 } from '@/utils/components'
 
@@ -17,12 +18,14 @@ import {
 const props = defineProps<{
   path: InsertPath
   content: readonly PageComponent[]
+  /** A folyamatban lévő húzás (a nézet tartja nyilván): a tiltott célpontok ennek alapján jelzettek és nem fogadnak. */
+  drag?: { kind: 'move'; id: string } | { kind: 'new'; type: ComponentType } | null
 }>()
 
 const emit = defineEmits<{
   insert: [type: ComponentType, path: InsertPath]
-  /** Átrendezés: a húzott legfelső szintű elem indexe és a cél. */
-  move: [from: number, path: InsertPath]
+  /** Áthelyezés: a húzott komponens azonosítója és a cél (bármely szintről, bármely szintre). */
+  move: [id: string, path: InsertPath]
 }>()
 
 const uid = useId()
@@ -64,16 +67,21 @@ function choose(type: ComponentType): void {
   close()
 }
 
-// Húzás-célpont: az oldalsávból húzott új komponens bárhova, a vásznon átrendezett elem csak a legfelső szintre
-// eshet. A húzott adat csak elengedéskor olvasható, ezért a szabályokat a befogadó (nézet) ellenőrzi.
+// Húzás-célpont: az oldalsávból húzott új komponens és a vásznon áthelyezett elem is bármely érvényes pontra eshet.
+// A húzott adat csak elengedéskor olvasható, ezért a tiltást a nézet által megadott `drag` alapján számoljuk (a szabályok
+// a beszúrás és az áthelyezés szabályai); elengedéskor a befogadó nézet újra ellenőriz.
 const over = ref(false)
+
+const blocked = computed(() => {
+  if (!props.drag) return false
+  return props.drag.kind === 'move'
+    ? moveComponent(props.content, props.drag.id, props.path) === null
+    : insertionError(props.content, props.path, props.drag.type) !== null
+})
 
 function accepts(event: DragEvent): boolean {
   const types = Array.from(event.dataTransfer?.types ?? [])
-  return (
-    types.includes(COMPONENT_DRAG_TYPE) ||
-    (types.includes(MOVE_DRAG_TYPE) && props.path.parentId === null)
-  )
+  return (types.includes(COMPONENT_DRAG_TYPE) || types.includes(MOVE_DRAG_TYPE)) && !blocked.value
 }
 
 function onDragOver(event: DragEvent): void {
@@ -103,9 +111,8 @@ function onDrop(event: DragEvent): void {
     if (known) emit('insert', known.type, props.path)
     return
   }
-  const raw = event.dataTransfer?.getData(MOVE_DRAG_TYPE) ?? ''
-  const from = raw === '' ? Number.NaN : Number(raw)
-  if (Number.isInteger(from)) emit('move', from, props.path)
+  const id = event.dataTransfer?.getData(MOVE_DRAG_TYPE) ?? ''
+  if (id !== '') emit('move', id, props.path)
 }
 
 // Tab-bal (vagy bármi mással) a ponton kívülre lépve a választó bezárul; a fókusz ilyenkor nem kerül vissza a gombra.
@@ -125,7 +132,11 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown)
   <div
     ref="root"
     class="insertion-point"
-    :class="{ 'insertion-point--open': open, 'insertion-point--over': over }"
+    :class="{
+      'insertion-point--open': open,
+      'insertion-point--over': over,
+      'insertion-point--blocked': drag && blocked,
+    }"
     @click.stop
     @keydown.esc.stop="close(true)"
     @focusout="onFocusOut"
@@ -213,6 +224,11 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown)
   min-height: 2.5rem;
   background: var(--state-hover);
   border-radius: var(--radius);
+}
+
+/* Tiltott célpont húzás közben: halvány, tiltó kurzorral. */
+.insertion-point--blocked .insertion-point__btn {
+  cursor: not-allowed;
 }
 
 @media (pointer: coarse) {

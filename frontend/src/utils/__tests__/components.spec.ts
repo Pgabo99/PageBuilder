@@ -9,7 +9,9 @@ import {
   countComponents,
   insertAt,
   insertionError,
-  moveToGap,
+  locateComponent,
+  moveComponent,
+  moveError,
   MAX_PAGE_COMPONENTS,
   groupComponentTypes,
   ENTRANCE_ANIMATIONS,
@@ -763,19 +765,159 @@ describe('insertAt és insertionError', () => {
   })
 })
 
-describe('moveToGap', () => {
-  it('lefelé húzva a rés előtti helyre kerül, felfelé húzva a rés helyére', () => {
-    expect(moveToGap(4, 0, 3)).toBe(2)
-    expect(moveToGap(4, 0, 4)).toBe(3)
-    expect(moveToGap(4, 3, 0)).toBe(0)
-    expect(moveToGap(4, 2, 1)).toBe(1)
+describe('áthelyezés (locateComponent, moveError, moveComponent)', () => {
+  const h = (id: string): PageComponent => ({ id, type: 'heading', text: id, level: 2 })
+  const footer: PageComponent = { id: 'f', type: 'footer', copyright: '©', links: [] }
+  const columns = (
+    id: string,
+    a: PageComponent[] = [],
+    b: PageComponent[] = [],
+  ): PageComponent => ({
+    id,
+    type: 'columns',
+    columns: [
+      { id: `${id}1`, items: a },
+      { id: `${id}2`, items: b },
+    ],
+  })
+  const accordion = (id: string, components: PageComponent[] = []): PageComponent => ({
+    id,
+    type: 'accordion',
+    items: [
+      { id: `${id}p`, title: 'Rész', text: 'Szöveg', components },
+      { id: `${id}q`, title: 'Másik', text: 'Szöveg' },
+    ],
+  })
+  // Az azonosítók az eredménylistából, szintenként.
+  const ids = (content: PageComponent[] | null) =>
+    content?.map((c) =>
+      c.type === 'columns'
+        ? [c.id, c.columns.map((col) => col.items.map((i) => i.id))]
+        : c.type === 'accordion'
+          ? [c.id, c.items.map((p) => (p.components ?? []).map((i) => i.id))]
+          : c.id,
+    )
+
+  it('megtalálja a komponenst és a tárolóját bármely szinten', () => {
+    const content = [h('a'), columns('c', [h('x')], [h('y')]), accordion('acc', [h('z')])]
+    expect(locateComponent(content, 'a')?.path).toEqual({ parentId: null, index: 0 })
+    expect(locateComponent(content, 'y')?.path).toEqual({ parentId: 'c', slot: 'c2', index: 0 })
+    expect(locateComponent(content, 'z')?.path).toEqual({ parentId: 'acc', slot: 'accp', index: 0 })
+    expect(locateComponent(content, 'nincs')).toBeNull()
   })
 
-  it('a saját helyére (előtte vagy utána) húzva nem változtat, érvénytelen bemenetre null', () => {
-    expect(moveToGap(4, 1, 1)).toBeNull()
-    expect(moveToGap(4, 1, 2)).toBeNull()
-    expect(moveToGap(4, -1, 2)).toBeNull()
-    expect(moveToGap(4, 4, 0)).toBeNull()
-    expect(moveToGap(4, Number.NaN, 0)).toBeNull()
+  it('felső szintről oszlopba, oszlopok között, oszlopból vissza és az accordion részei között is mozgat', () => {
+    const content = [h('a'), columns('c', [h('x')]), accordion('acc', [h('z')])]
+
+    expect(ids(moveComponent(content, 'a', { parentId: 'c', slot: 'c2', index: 0 }))).toEqual([
+      ['c', [['x'], ['a']]],
+      ['acc', [['z'], []]],
+    ])
+    expect(ids(moveComponent(content, 'x', { parentId: 'c', slot: 'c2', index: 0 }))).toEqual([
+      'a',
+      ['c', [[], ['x']]],
+      ['acc', [['z'], []]],
+    ])
+    expect(ids(moveComponent(content, 'x', { parentId: null, index: 0 }))).toEqual([
+      'x',
+      'a',
+      ['c', [[], []]],
+      ['acc', [['z'], []]],
+    ])
+    expect(ids(moveComponent(content, 'z', { parentId: 'acc', slot: 'accq', index: 0 }))).toEqual([
+      'a',
+      ['c', [['x'], []]],
+      ['acc', [[], ['z']]],
+    ])
+    expect(ids(moveComponent(content, 'a', { parentId: 'acc', slot: 'accq', index: 0 }))).toEqual([
+      ['c', [['x'], []]],
+      ['acc', [['z'], ['a']]],
+    ])
+  })
+
+  it('azonos listán belül a beszúrási pont indexe az áthelyezés előtti listára vonatkozik', () => {
+    const content = [h('a'), h('b'), h('c'), h('d')]
+    expect(ids(moveComponent(content, 'a', { parentId: null, index: 3 }))).toEqual([
+      'b',
+      'c',
+      'a',
+      'd',
+    ])
+    expect(ids(moveComponent(content, 'd', { parentId: null, index: 1 }))).toEqual([
+      'a',
+      'd',
+      'b',
+      'c',
+    ])
+    expect(ids(moveComponent(content, 'a', { parentId: null, index: 4 }))).toEqual([
+      'b',
+      'c',
+      'd',
+      'a',
+    ])
+    // Saját helye előtt és után: nincs változás.
+    expect(moveComponent(content, 'b', { parentId: null, index: 1 })).toBeNull()
+    expect(moveComponent(content, 'b', { parentId: null, index: 2 })).toBeNull()
+  })
+
+  it('a bemenetet nem módosítja', () => {
+    const content = [h('a'), columns('c', [h('x')])]
+    const before = JSON.stringify(content)
+    moveComponent(content, 'a', { parentId: 'c', slot: 'c2', index: 0 })
+    expect(JSON.stringify(content)).toBe(before)
+  })
+
+  it('tiltott áthelyezésnél indokot ad és nem módosít: konténer oszlopba, lábléc, nem létező cél, elemszám', () => {
+    const full = Array.from({ length: 20 }, (_, i) => h(`e${i}`))
+    const content = [h('a'), columns('c', full), columns('d'), accordion('acc'), footer]
+
+    expect(moveError(content, 'd', { parentId: 'c', slot: 'c2', index: 0 })).toBe(
+      'Ez a komponens ide nem tehető.',
+    )
+    expect(moveError(content, 'f', { parentId: null, index: 0 })).toBe(
+      'A lábléc nem helyezhető át.',
+    )
+    expect(moveError(content, 'a', { parentId: 'c', slot: 'c1', index: 0 })).toBe(
+      'Egy oszlopban legfeljebb 20 elem lehet.',
+    )
+    expect(moveError(content, 'a', { parentId: 'acc', slot: 'nincs', index: 0 })).toContain(
+      'nem található',
+    )
+    expect(moveError(content, 'nincs', { parentId: null, index: 0 })).toContain('nem található')
+    expect(moveError(content, 'acc', { parentId: 'acc', slot: 'accp', index: 0 })).toContain(
+      'nem található',
+    )
+    expect(moveComponent(content, 'd', { parentId: 'c', slot: 'c2', index: 0 })).toBeNull()
+    expect(moveComponent(content, 'a', { parentId: 'c', slot: 'c1', index: 0 })).toBeNull()
+  })
+
+  it('a teli oszlopon belüli átrendezés megengedett, a teli oszlopba kívülről nem', () => {
+    const full = Array.from({ length: 20 }, (_, i) => h(`e${i}`))
+    const content = [h('a'), columns('c', full)]
+    expect(moveError(content, 'e0', { parentId: 'c', slot: 'c1', index: 20 })).toBeNull()
+    expect(moveComponent(content, 'e0', { parentId: 'c', slot: 'c1', index: 20 })).not.toBeNull()
+  })
+
+  it('beágyazott elemeket tartalmazó accordion oszlopba nem tehető, üres igen; az oszlopba tett accordion részeibe nem mozgat', () => {
+    const content = [
+      accordion('full', [h('z')]),
+      accordion('empty'),
+      columns('c', [accordion('inner')]),
+    ]
+
+    expect(moveError(content, 'full', { parentId: 'c', slot: 'c2', index: 0 })).toBe(
+      'Beágyazott komponenseket tartalmazó accordion oszlopba nem tehető.',
+    )
+    expect(moveComponent(content, 'empty', { parentId: 'c', slot: 'c2', index: 0 })).not.toBeNull()
+    expect(moveError(content, 'z', { parentId: 'inner', slot: 'innerp', index: 0 })).toBe(
+      'Oszlopba ágyazott accordion részeibe nem tehető komponens.',
+    )
+  })
+
+  it('az oldal komponensszám-korlátja áthelyezésnél nem sérül (a szám nem nő)', () => {
+    const many = Array.from({ length: MAX_PAGE_COMPONENTS }, (_, i) => h(`m${i}`))
+    const content = [...many.slice(0, 98), columns('c', [], [])]
+    expect(countComponents(content)).toBe(99)
+    expect(moveComponent(content, 'm0', { parentId: 'c', slot: 'c1', index: 0 })).not.toBeNull()
   })
 })

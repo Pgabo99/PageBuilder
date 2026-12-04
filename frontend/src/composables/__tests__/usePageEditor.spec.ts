@@ -134,6 +134,32 @@ describe('usePageEditor', () => {
     expect(JSON.stringify(editor.form.content)).toBe(before)
   })
 
+  it('a moveTo szintek között mozgat, tiltott vagy semmit sem változtató mozgásnál false és nem módosít', async () => {
+    const editor = setup([
+      heading('a'),
+      {
+        id: 'c',
+        type: 'columns',
+        columns: [
+          { id: 'c1', items: [] },
+          { id: 'c2', items: [] },
+        ],
+      },
+    ])
+    await editor.load()
+
+    expect(editor.moveTo('a', { parentId: 'c', slot: 'c2', index: 0 })).toBe(true)
+    const columns = editor.form.content[0] as Extract<PageComponent, { type: 'columns' }>
+    expect(editor.form.content.map((c) => c.id)).toEqual(['c'])
+    expect(columns.columns[1]!.items.map((item) => item.id)).toEqual(['a'])
+
+    const before = JSON.stringify(editor.form.content)
+    expect(editor.moveTo('c', { parentId: 'c', slot: 'c1', index: 0 })).toBe(false)
+    expect(editor.moveTo('a', { parentId: 'c', slot: 'c2', index: 0 })).toBe(false)
+    expect(editor.moveTo('a', { parentId: 'c', slot: 'c2', index: 1 })).toBe(false)
+    expect(JSON.stringify(editor.form.content)).toBe(before)
+  })
+
   it('a kijelölés váltása: ismételt kattintás a szülőre (vagy semmire) lép', () => {
     const editor = setup()
     editor.toggleActive('x', 'p')

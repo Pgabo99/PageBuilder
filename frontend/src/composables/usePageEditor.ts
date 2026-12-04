@@ -13,6 +13,7 @@ import {
   insertAt,
   insertionError,
   type InsertPath,
+  moveComponent,
   moveItem,
   pageTargets,
   type PageTarget,
@@ -192,6 +193,14 @@ export function usePageEditor(pageId: Ref<number>, onSaveFailure?: (failure: Sav
     form.content = moveItem(form.content, from, to)
   }
 
+  /** Áthelyezés bármely szintről bármely (érvényes) helyre; tiltott vagy semmit sem változtató mozgásnál `false`. */
+  function moveTo(id: string, path: InsertPath): boolean {
+    const next = moveComponent(form.content, id, path)
+    if (!next) return false
+    form.content = next
+    return true
+  }
+
   // A szerver hibái "content.<index>.<mező>" kulccsal érkeznek: komponensenként szűrjük.
   function componentErrors(index: number): Record<string, string[]> {
     const prefix = `content.${index}.`
@@ -225,6 +234,7 @@ export function usePageEditor(pageId: Ref<number>, onSaveFailure?: (failure: Sav
     duplicate,
     remove,
     move,
+    moveTo,
     componentErrors,
   }
 }

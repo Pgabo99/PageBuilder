@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest'
 
 import type { PageComponent } from '@/types/content'
 
+import { MOVE_DRAG_TYPE } from '@/utils/components'
+
 import PagePreview from '../PagePreview.vue'
 
 const components: PageComponent[] = [
@@ -1213,5 +1215,33 @@ describe('PagePreview vizuális mód (insertable, interactive)', () => {
     const wrapper = mountWith(components)
 
     expect(wrapper.find('a, button, form').exists()).toBe(false)
+  })
+
+  it('reorderable módban a beágyazott elemek is húzhatók, a lábléc nem; a húzás az azonosítót adja', async () => {
+    const list: PageComponent[] = [
+      {
+        id: 'c',
+        type: 'columns',
+        columns: [
+          { id: 'c1', items: [{ id: 'x', type: 'heading', text: 'Belül', level: 2 }] },
+          { id: 'c2', items: [] },
+        ],
+      },
+      { id: 'f', type: 'footer', copyright: '©', links: [] },
+    ]
+    const wrapper = mountWith(list, { reorderable: true })
+    const nested = wrapper.find('[data-component-id="x"]')
+    const data: Record<string, string> = {}
+    const dataTransfer = { setData: (key: string, value: string) => (data[key] = value) }
+
+    expect(nested.attributes('draggable')).toBe('true')
+    expect(wrapper.find('[data-component-id="c"]').attributes('draggable')).toBe('true')
+    expect(wrapper.find('[data-component-id="f"]').attributes('draggable')).toBeUndefined()
+
+    await nested.trigger('dragstart', { dataTransfer })
+    expect(data[MOVE_DRAG_TYPE]).toBe('x')
+    expect(wrapper.emitted('reorder-start')).toEqual([['x']])
+    await nested.trigger('dragend')
+    expect(wrapper.emitted('reorder-end')).toHaveLength(1)
   })
 })
