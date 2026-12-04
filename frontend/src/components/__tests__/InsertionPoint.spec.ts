@@ -144,21 +144,73 @@ describe('InsertionPoint húzás-célpont', () => {
     wrapper.unmount()
   })
 
-  it('átrendezést csak a legfelső szintű pont fogad el', async () => {
+  it('áthelyezést bármely szintű pont fogad: a komponens azonosítóját és a célt adja', async () => {
     const top = mountPoint()
     await top
       .find('.insertion-point')
-      .trigger('drop', { dataTransfer: transfer({ [MOVE_DRAG_TYPE]: '0' }) })
-    expect(top.emitted('move')).toEqual([[0, { parentId: null, index: 2 }]])
+      .trigger('drop', { dataTransfer: transfer({ [MOVE_DRAG_TYPE]: 'a' }) })
+    expect(top.emitted('move')).toEqual([['a', { parentId: null, index: 2 }]])
 
     const nested = mountPoint({ parentId: 'c', slot: 'c1', index: 0 })
-    const dataTransfer = transfer({ [MOVE_DRAG_TYPE]: '0' })
+    const dataTransfer = transfer({ [MOVE_DRAG_TYPE]: 'a' })
     await nested.find('.insertion-point').trigger('dragover', { dataTransfer })
+    expect(nested.find('.insertion-point').classes()).toContain('insertion-point--over')
     await nested.find('.insertion-point').trigger('drop', { dataTransfer })
-    expect(nested.find('.insertion-point').classes()).not.toContain('insertion-point--over')
-    expect(nested.emitted('move')).toBeUndefined()
+    expect(nested.emitted('move')).toEqual([['a', { parentId: 'c', slot: 'c1', index: 0 }]])
     top.unmount()
     nested.unmount()
+  })
+
+  it('a tiltott célpont jelzett és nem fogad: oszlopba oszlop, új lábléc második példánya, helyben maradás', async () => {
+    const content: PageComponent[] = [
+      divider('a'),
+      {
+        id: 'c',
+        type: 'columns',
+        columns: [
+          { id: 'c1', items: [divider('x')] },
+          { id: 'c2', items: [] },
+        ],
+      },
+      { id: 'cc', type: 'columns', columns: [{ id: 'k1', items: [] }] },
+      footer,
+    ]
+    const mountWith = (
+      path: InsertPath,
+      drag: InstanceType<typeof InsertionPoint>['$props']['drag'],
+    ) => mount(InsertionPoint, { props: { path, content, drag }, attachTo: document.body })
+    const drop = async (wrapper: ReturnType<typeof mountWith>, data: Record<string, string>) => {
+      const dataTransfer = transfer(data)
+      await wrapper.find('.insertion-point').trigger('dragover', { dataTransfer })
+      await wrapper.find('.insertion-point').trigger('drop', { dataTransfer })
+    }
+
+    // Oszlopkonténer oszlopba nem tehető.
+    const columnsIntoColumn = mountWith(
+      { parentId: 'c', slot: 'c2', index: 0 },
+      { kind: 'move', id: 'cc' },
+    )
+    await drop(columnsIntoColumn, { [MOVE_DRAG_TYPE]: 'cc' })
+    expect(columnsIntoColumn.find('.insertion-point').classes()).toContain(
+      'insertion-point--blocked',
+    )
+    expect(columnsIntoColumn.find('.insertion-point').classes()).not.toContain(
+      'insertion-point--over',
+    )
+    expect(columnsIntoColumn.emitted('move')).toBeUndefined()
+
+    // Új lábléc nem húzható be, ha már van; új oszlopkonténer oszlopba sem.
+    const secondFooter = mountWith({ parentId: null, index: 0 }, { kind: 'new', type: 'footer' })
+    await drop(secondFooter, { [COMPONENT_DRAG_TYPE]: 'footer' })
+    expect(secondFooter.emitted('insert')).toBeUndefined()
+
+    // Saját helyére (előtte/utána) húzva nincs változás: tiltottnak jelzett.
+    const sameSpot = mountWith({ parentId: null, index: 1 }, { kind: 'move', id: 'a' })
+    expect(sameSpot.find('.insertion-point').classes()).toContain('insertion-point--blocked')
+    const elsewhere = mountWith({ parentId: 'c', slot: 'c2', index: 0 }, { kind: 'move', id: 'a' })
+    expect(elsewhere.find('.insertion-point').classes()).not.toContain('insertion-point--blocked')
+
+    for (const w of [columnsIntoColumn, secondFooter, sameSpot, elsewhere]) w.unmount()
   })
 
   it('ismeretlen komponenstípust és üres átrendezési adatot nem fogad el', async () => {
@@ -170,7 +222,7 @@ describe('InsertionPoint húzás-célpont', () => {
     })
     await point.trigger('drop', { dataTransfer: transfer({ [MOVE_DRAG_TYPE]: '' }) })
     await point.trigger('drop', {
-      dataTransfer: transfer({ [COMPONENT_DRAG_TYPE]: '', [MOVE_DRAG_TYPE]: '0' }),
+      dataTransfer: transfer({ [COMPONENT_DRAG_TYPE]: '', [MOVE_DRAG_TYPE]: 'a' }),
     })
 
     expect(wrapper.emitted('insert')).toBeUndefined()

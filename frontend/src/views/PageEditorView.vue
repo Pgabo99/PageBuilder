@@ -25,7 +25,8 @@ import {
   dropSlot,
   holdsComponent,
   insertionError,
-  moveToGap,
+  locateComponent,
+  moveError,
   slotTarget,
   type InsertPath,
 } from '@/utils/components'
@@ -122,8 +123,19 @@ function add(type: ComponentType): void {
 // Beszúrás a vásznon: az új elem aktív és fókuszt kap (beágyazva a konténer szerkesztőjében).
 // A kimenetet `aria-live` területen jelentjük be (húzásnál nincs más visszajelzés a képernyőolvasónak).
 const announcement = ref('')
-// Húzás közben (oldalsávból vagy a vásznon) a beszúrási pontok kiemeltek.
+// Húzás közben (oldalsávból vagy a vásznon) a beszúrási pontok kiemeltek, a tiltottak halványak.
 const visualDragging = ref(false)
+const dragging = ref<InstanceType<typeof InsertionPoint>['$props']['drag']>(null)
+
+function startDrag(drag: NonNullable<typeof dragging.value>): void {
+  dragging.value = drag
+  visualDragging.value = true
+}
+
+function endDrag(): void {
+  dragging.value = null
+  visualDragging.value = false
+}
 
 function insertComponent(type: ComponentType, path: InsertPath): void {
   const reason = insertionError(form.content, path, type)
@@ -136,14 +148,19 @@ function insertComponent(type: ComponentType, path: InsertPath): void {
   }
 }
 
-// Átrendezés húzással a legfelső szinten; érvénytelen vagy sorrendet nem változtató húzás nem módosít.
-function moveToPoint(from: number, path: InsertPath): void {
-  if (path.parentId !== null) return
-  const to = moveToGap(form.content.length, from, path.index)
-  const moved = form.content[from]
-  if (to === null || !moved) return
-  move(from, to)
-  announcement.value = `Komponens áthelyezve: ${componentLabel(moved.type)}, ${to + 1}. hely.`
+// Áthelyezés húzással bármely szintről bármely szintre; tiltott vagy semmit nem változtató húzás nem módosít.
+function moveToPoint(id: string, path: InsertPath): void {
+  const moved = locateComponent(form.content, id)?.component
+  if (!moved) return
+  const reason = moveError(form.content, id, path)
+  if (reason) {
+    announcement.value = `Az áthelyezés nem lehetséges: ${reason}`
+    return
+  }
+  if (editor.moveTo(id, path)) {
+    const now = locateComponent(form.content, id)?.path
+    announcement.value = `Komponens áthelyezve: ${componentLabel(moved.type)}, ${(now?.index ?? 0) + 1}. hely${now?.parentId ? ' (beágyazva)' : ''}.`
+  }
 }
 
 function duplicate(index: number): void {
@@ -254,7 +271,7 @@ onBeforeRouteLeave(confirmLeave)
 onBeforeRouteUpdate((to, from) => to.params.id === from.params.id || confirmLeave())
 watch(pageId, () => void load())
 // A húzás vége (`dragend`) elmaradhat, ha a forráselem húzás közben eltűnik (módváltás, oldalváltás).
-watch([pageId, editorMode], () => (visualDragging.value = false))
+watch([pageId, editorMode], endDrag)
 onMounted(() => {
   window.addEventListener('beforeunload', warnBeforeUnload)
   void load()
@@ -456,7 +473,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnBeforeUnloa
         ref="visualEl"
         class="visual-editor"
         :data-dragging="visualDragging || undefined"
-        @drop="visualDragging = false"
+        @drop="endDrag"
         aria-label="Vizuális szerkesztő"
       >
         <p class="sr-only" role="status" aria-live="polite">{{ announcement }}</p>
@@ -466,8 +483,8 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnBeforeUnloa
           :current-id="pageId"
           :disabled="topLevelDisabled"
           @add="add"
-          @dragstart="visualDragging = true"
-          @dragend="visualDragging = false"
+          @dragstart="startDrag({ kind: 'new', type: $event })"
+          @dragend="endDrag"
         />
         <div class="preview-canvas">
           <PagePreview
@@ -480,13 +497,14 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnBeforeUnloa
             insertable
             reorderable
             @select="onPreviewSelect"
-            @reorder-start="visualDragging = true"
-            @reorder-end="visualDragging = false"
+            @reorder-start="startDrag({ kind: 'move', id: $event })"
+            @reorder-end="endDrag"
           >
             <template #insert="{ path }">
               <InsertionPoint
                 :path="path"
                 :content="form.content"
+                :drag="dragging"
                 @insert="insertComponent"
                 @move="moveToPoint"
               />
@@ -739,6 +757,10 @@ h2 {
 
 .visual-editor[data-dragging] :deep(.insertion-point__btn) {
   opacity: 1;
+}
+
+.visual-editor[data-dragging] :deep(.insertion-point--blocked .insertion-point__btn) {
+  opacity: 0.2;
 }
 
 .visual-editor__panel {

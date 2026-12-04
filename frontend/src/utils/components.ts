@@ -384,18 +384,8 @@ export interface ComponentTypeInfo {
 /** A komponensválasztóból húzott típus `dataTransfer`-kulcsa (egyedi MIME, a belső átrendezéstől megkülönböztetve). */
 export const COMPONENT_DRAG_TYPE = 'application/x-pagebuilder-component'
 
-/** A vásznon átrendezett elem `dataTransfer`-kulcsa (az érték a legfelső szintű elem indexe). */
+/** A vásznon áthelyezett elem `dataTransfer`-kulcsa (az érték a komponens azonosítója; bármely szinten lehet). */
 export const MOVE_DRAG_TYPE = 'application/x-pagebuilder-move'
-
-/**
- * Egy legfelső szintű elem áthelyezése a `gap` beszúrási pontra (a tartalomtömb indexe az elemek között: 0..hossz).
- * Az eredmény az elem új indexe, vagy `null`, ha a mozgás nem változtat a sorrenden vagy érvénytelen.
- */
-export function moveToGap(length: number, from: number, gap: number): number | null {
-  if (!Number.isInteger(from) || from < 0 || from >= length) return null
-  const to = gap > from ? gap - 1 : gap
-  return to === from || to < 0 || to >= length ? null : to
-}
 
 export const componentCategories: { id: ComponentCategory; label: string }[] = [
   { id: 'basic', label: 'Alapelemek' },
@@ -821,4 +811,92 @@ export function insertAt(
     }
     return parent
   })
+}
+
+/** Egy komponens helye: a tárolója (`InsertPath`, az `index` a saját indexe) és maga a komponens. */
+export function locateComponent(
+  content: readonly PageComponent[],
+  id: string,
+): { path: InsertPath; component: PageComponent } | null {
+  for (const [index, component] of content.entries()) {
+    if (component.id === id) return { path: { parentId: null, index }, component }
+    const lists: { slot: string; items: readonly PageComponent[] }[] =
+      component.type === 'columns'
+        ? component.columns.map((column) => ({ slot: column.id, items: column.items }))
+        : component.type === 'accordion'
+          ? component.items.map((part) => ({ slot: part.id, items: part.components ?? [] }))
+          : []
+    for (const { slot, items } of lists) {
+      const nested = items.findIndex((item) => item.id === id)
+      const found = items[nested]
+      if (found) return { path: { parentId: component.id, slot, index: nested }, component: found }
+    }
+  }
+  return null
+}
+
+/** A komponens kivétele a helyéről (a bemenetet nem módosítja). */
+function withoutComponent(content: readonly PageComponent[], id: string): PageComponent[] {
+  const drop = <T extends { id: string }>(list: readonly T[]): T[] =>
+    list.filter((item) => item.id !== id)
+  return drop(content).map((component) => {
+    if (component.type === 'columns') {
+      return {
+        ...component,
+        columns: component.columns.map((column) => ({ ...column, items: drop(column.items) })),
+      }
+    }
+    if (component.type === 'accordion') {
+      return {
+        ...component,
+        items: component.items.map((part) =>
+          part.components ? { ...part, components: drop(part.components) } : part,
+        ),
+      }
+    }
+    return component
+  })
+}
+
+/**
+ * Az áthelyezés tiltásának magyar indoka, vagy `null`, ha a komponens a `path` helyére vihető. A szabályok a
+ * beszúráséi (`insertionError`) a kivétel utáni tartalmon, kiegészítve: a lábléc nem mozgatható, és a beágyazott
+ * elemeket tartalmazó accordion oszlopba nem tehető (egy beágyazási szint).
+ */
+export function moveError(
+  content: readonly PageComponent[],
+  id: string,
+  path: InsertPath,
+): string | null {
+  const source = locateComponent(content, id)
+  if (!source) return 'Az áthelyezendő komponens nem található.'
+  const { component } = source
+  if (component.type === 'footer') return 'A lábléc nem helyezhető át.'
+  if (
+    component.type === 'accordion' &&
+    path.parentId !== null &&
+    component.items.some((part) => (part.components?.length ?? 0) > 0)
+  ) {
+    return 'Beágyazott komponenseket tartalmazó accordion oszlopba nem tehető.'
+  }
+  return insertionError(withoutComponent(content, id), path, component.type)
+}
+
+/**
+ * A komponens áthelyezése a `path` helyére (az `index` az áthelyezés előtti listára vonatkozik, mint az `insertAt`-nál).
+ * Tiltott vagy a sorrendet nem változtató mozgásnál `null`; a bemenetet nem módosítja.
+ */
+export function moveComponent(
+  content: readonly PageComponent[],
+  id: string,
+  path: InsertPath,
+): PageComponent[] | null {
+  const source = locateComponent(content, id)
+  if (!source || moveError(content, id, path) !== null) return null
+  const { path: from, component } = source
+  const sameList = from.parentId === path.parentId && from.slot === path.slot
+  // Azonos listában a kivétel előre tolja a későbbi indexeket.
+  const index = sameList && from.index < path.index ? path.index - 1 : path.index
+  if (sameList && index === from.index) return null
+  return insertAt(withoutComponent(content, id), { ...path, index }, component)
 }

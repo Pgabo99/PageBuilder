@@ -56,7 +56,7 @@ const props = defineProps<{
   activeId?: string | null
   /** Oszlopba ágyazott előnézet: nincs saját téma és keret, a szülőtől örököl. */
   nested?: boolean
-  /** A legfelső szintű elemek (a lábléc kivételével) húzhatók: a `reorder-start`/`reorder-end` jelez. */
+  /** Az elemek (a lábléc kivételével, beágyazva is) húzhatók: a `reorder-start`/`reorder-end` jelez. */
   reorderable?: boolean
   /** Beszúrási pontok (`insert` slot) az elemek között. */
   insertable?: boolean
@@ -76,7 +76,7 @@ defineSlots<{
 // jelöli ki a szülőjüket (csak a saját elem eseménye számít).
 const emit = defineEmits<{
   select: [id: string]
-  'reorder-start': [index: number]
+  'reorder-start': [id: string]
   'reorder-end': []
 }>()
 const hasAfterItem = 'after-item' in useSlots()
@@ -93,19 +93,20 @@ function itemAttrs(component: PageComponent): Record<string, unknown> {
       ? `${componentLabel(component.type)} (Enter: kijelölés)`
       : `${componentLabel(component.type)}: ${componentSummary(component)}`,
     ...(container ? { 'aria-current': active ? 'true' : undefined } : { 'aria-pressed': active }),
-    ...(props.reorderable && !props.nested && component.type !== 'footer'
+    ...(props.reorderable && component.type !== 'footer'
       ? {
           draggable: true,
           onDragstart: (event: DragEvent) => {
             if (event.target !== event.currentTarget) return
-            const index = props.components.indexOf(component)
             if (event.dataTransfer) {
               event.dataTransfer.effectAllowed = 'move'
-              event.dataTransfer.setData(MOVE_DRAG_TYPE, String(index))
+              event.dataTransfer.setData(MOVE_DRAG_TYPE, component.id)
             }
-            emit('reorder-start', index)
+            emit('reorder-start', component.id)
           },
-          onDragend: () => emit('reorder-end'),
+          onDragend: (event: DragEvent) => {
+            if (event.target === event.currentTarget) emit('reorder-end')
+          },
         }
       : {}),
     onKeydown: (event: KeyboardEvent) => {
@@ -223,9 +224,12 @@ const level = (value: number): number => Math.min(6, Math.max(1, Math.trunc(valu
           :active-id="activeId"
           :insertable="insertable"
           :interactive="interactive"
+          :reorderable="reorderable"
           :parent-id="component.id"
           :slot-id="column.id"
           @select="emit('select', $event)"
+          @reorder-start="emit('reorder-start', $event)"
+          @reorder-end="emit('reorder-end')"
         >
           <template #insert="scope"><slot name="insert" v-bind="scope" /></template>
           <template #after-item="scope"><slot name="after-item" v-bind="scope" /></template>
@@ -310,9 +314,12 @@ const level = (value: number): number => Math.min(6, Math.max(1, Math.trunc(valu
               :active-id="activeId"
               :insertable="insertable"
               :interactive="interactive"
+              :reorderable="reorderable"
               :parent-id="component.id"
               :slot-id="item.id"
               @select="emit('select', $event)"
+              @reorder-start="emit('reorder-start', $event)"
+              @reorder-end="emit('reorder-end')"
             >
               <template #insert="scope"><slot name="insert" v-bind="scope" /></template>
               <template #after-item="scope"><slot name="after-item" v-bind="scope" /></template>

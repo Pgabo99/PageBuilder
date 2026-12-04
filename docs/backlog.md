@@ -31,4 +31,3 @@ A beadandó után, igény szerint. A részletes, bővített terv a `docs/` több
 - Redis cache elkülönítése (külön adatbázis vagy példány)
 - A fejlesztői környezet válaszideje (0,4–4,5 s, Windowsos bind mount)
 - Publikálási előzménylista (több korábbi publikálás): az API jelenleg csak a legutóbbi állapotot adja; backend- és adatmodell-változtatást igényel.
-- Beágyazott húzás a vizuális módban (oszlopok és accordion részek közti áthelyezés húzással, #304); a legfelső szintű húzás és a menüből való áthelyezés kész.
