@@ -21,6 +21,7 @@ Vizuális weboldalszerkesztő egyetemi Cloud és DevOps beadandóhoz: webhelyek 
 - [Külső komponensek licencei](docs/third-party-licenses.md)
 - [Képernyőképek (`docs/ui/`)](docs/ui/README.md)
 - [M6 terv és költségbecslés (archív)](docs/m6-terv.md)
+- [AI-használat](docs/ai-usage.md)
 
 ## Telepítés és futtatás
 
