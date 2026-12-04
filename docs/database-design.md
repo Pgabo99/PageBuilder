@@ -4,7 +4,16 @@
 
 MySQL 8, InnoDB, `utf8mb4`. A szerkeszthető (draft) struktúra relációs; a publikált állapot módosíthatatlan pillanatkép (`page_versions`).
 
-## ER diagram
+## Megvalósult MVP-séma
+
+A lenti fejezetek (ER diagram, komponenstáblák, média, deployments, `page_versions`, polimorf integritás) a **terv, nem megvalósított** relációs modell. A tényleges séma (migrációk: `backend/database/migrations/`):
+
+- `users` (Laravel alap), `personal_access_tokens`, `cache`, `jobs` (Laravel-infrastruktúra).
+- `websites`: `user_id` (FK cascade), `name`, `slug` (egyedi, a `/sites/{slug}/` cím), a publikálási állapot (`publish_status`: `queued`/`running`/`succeeded`/`failed`, `published_at`, `published_slug`, `publish_error`), megjelenés (téma, kiemelőszín, `palette` JSON).
+- `pages`: `website_id` (FK cascade), `title`, `slug` (egyedi webhelyen belül), `position` (a legkisebb a kezdőlap), `content` JSON: a komponensek sorrendben. A 13 típus (`heading`, `text`, `button`, `cards`, `accordion`, `divider`, `spacer`, `alert`, `quote`, `stats`, `social`, `footer`, `columns`) szerkezetét a `PageContentRules` validálja, az ismeretlen mezők eldobódnak; a frontend registry: `frontend/src/utils/components.ts`.
+- Nincs `page_components`, médiatábla, `deployments` és `page_versions`: egy webhelyhez egy publikált állapot tartozik, az előző verzió megőrzése csak a hibás publikálás elleni védelem ([publishing](publishing.md)).
+
+## ER diagram (terv)
 
 ```mermaid
 erDiagram
@@ -114,4 +123,4 @@ A `position` egyedi megszorítás miatt az átrendezés két lépésben, egy tra
 
 ## Seederek
 
-Fejlesztői seeder: egy demófelhasználó, egy webhely két oldallal, mind az öt komponenstípussal. Teszteléshez minden modellhez factory.
+Fejlesztői seeder: egy demófelhasználó, egy webhely két oldallal, mind az öt (tervezett) komponenstípussal (terv; a megvalósult séma nem ezt használja). Teszteléshez minden modellhez factory.
