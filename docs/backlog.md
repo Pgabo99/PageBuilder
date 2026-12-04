@@ -23,7 +23,7 @@ A beadandó után, igény szerint. A részletes, bővített terv a `docs/` több
 - Sealed Secrets, Key Vault, titok-rotáció
 - Terraform távoli state zárolással
 - cert-manager, CSP
-- Gitleaks, SBOM, image-aláírás, CodeQL
+- Gitleaks, image-aláírás, CodeQL
 - Nem root, multi-stage fejlesztői image-ek
 - JSON-naplózás, Laravel `/metrics`, Alertmanager, blackbox exporter, Application Insights, Loki
 - k6 terheléses mérés

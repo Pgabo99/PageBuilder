@@ -60,6 +60,15 @@ Szolgáltatások: `nginx`, `backend` (PHP-FPM), `worker`, `mysql`, `redis`, `fro
 
 Tag: commit SHA; release esetén SemVer is.
 
+### SBOM (CycloneDX)
+
+A `publish` job a GHCR-be pusholt, digest alapján visszatöltött image-ekről (a ténylegesen publikált tartalomról) CycloneDX SBOM-ot készít a meglévő Trivyvel, és feltölti a `sbom-<commit SHA>` CI-artifactként (90 nap megőrzés). Tartalma:
+
+- `sbom-backend-<SHA>.cdx.json`, `sbom-nginx-<SHA>.cdx.json`: a csomagok (OS és alkalmazásfüggőségek), a metaadatban az image azonosítója és hivatkozása;
+- `manifest-<SHA>.json`: a commit SHA, az image-címkék (`...:<SHA>`) és a digestek (`...@sha256:...`) összekapcsolása.
+
+Visszakeresés: GitHub → Actions → a `main` futás (a commit merge-ének CI-ja) → Artifacts → `sbom-<SHA>`; vagy `gh run download <futás-azonosító> -n sbom-<SHA>`. A futás azonosítója a commitból: `gh run list --branch main --commit <SHA>`. Ellenőrzés: `jq '.bomFormat, (.components|length)' sbom-backend-<SHA>.cdx.json`; a digest egyezése: `jq -r '.images' manifest-<SHA>.json` az Összefoglaló (step summary) táblázatával. Reprodukálás: `docker pull <digest>`, majd `trivy image --format cyclonedx <digest>` (a CI-ban rögzített Trivy-verzióval); a komponenslista azonos, az időbélyeg és a sorozatszám eltér. Az SBOM nem aláírt és nem attesztált (lásd [backlog](backlog.md)).
+
 ## CI/CD
 
 ```mermaid
