@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # GitOps-ellenőrzés eldobható kind-klaszterben (pagebuilder-gitops): Argo CD telepítése, a deploy/app valódi
 # szinkronizálása a GitHubról (az Application a main ágra mutat), majd smoke teszt a futó alkalmazáson.
-# Távoli ágat nem hoz létre és nem módosít. A takarítás hiba esetén is lefut, és csak a saját klasztert törli;
+# Alapértelmezetten távoli ágat nem hoz létre és nem módosít; GITOPS_DRILL=1 esetén egy eldobható `gitops-drill-*` ágat
+# hoz létre (verzióváltás és rollback bizonyítása), amelyet a végén töröl. A takarítás hiba esetén is lefut, és csak a saját klasztert törli;
 # ha már van ilyen nevű klaszter, nem nyúl hozzá, hanem leáll.
 # GITOPS_KEEP=1: a klaszter megmarad hibakereséshez (kézzel törlendő: kind delete cluster --name pagebuilder-gitops).
 # A kubeconfig-védelem miatt a kind/kubectl a `KUBECONFIG` változót a szkript elejétől saját ideiglenes fájlra állítja.
@@ -46,6 +47,8 @@ if command -v cygpath >/dev/null; then KUBECONFIG="$(cygpath -m "$WORK")/kubecon
 export KUBECONFIG
 CREATED=0
 PF_PID=""
+REMOTE_BRANCH_CREATED=0
+DRILL_BRANCH=""
 START=$SECONDS
 PHASES=()
 
@@ -74,6 +77,9 @@ cleanup() {
   if [ "$CREATED" = 1 ] && [ "${GITOPS_KEEP:-}" != "1" ]; then
     "$KIND" delete cluster --name "$CLUSTER" --kubeconfig "$KUBECONFIG" >/dev/null 2>&1 || true
   fi
+  # Az eldobható gyakorlati ág (nem a main) törlése; a munkafa-bejegyzés is megszűnik.
+  if [ "$REMOTE_BRANCH_CREATED" = 1 ]; then git push -q origin --delete "$DRILL_BRANCH" >/dev/null 2>&1 || true; fi
+  if [ -d "$WORK/drill" ]; then git worktree remove --force "$WORK/drill" >/dev/null 2>&1 || true; git branch -D "$DRILL_BRANCH" >/dev/null 2>&1 || true; fi
   rm -rf "$WORK"
   if [ "$(user_kubeconfig_hash)" != "$KUBECONFIG_BEFORE" ]; then
     echo "HIBA: a felhasználó kubeconfigja megváltozott a futás alatt!" >&2
@@ -161,43 +167,98 @@ k -n pagebuilder create secret generic pagebuilder-secrets \
   --from-literal=MYSQL_ROOT_PASSWORD="$(head -c 18 /dev/urandom | base64 | tr -dc 'A-Za-z0-9')" >/dev/null
 phase "eldobható titkok"
 
-# --- Application és szinkron ---
-k apply -f deploy/argocd/application.yaml >/dev/null
-deadline=$((SECONDS + TIMEOUT))
-state=""
-while [ "$SECONDS" -lt "$deadline" ]; do
-  state="$(k -n argocd get applications.argoproj.io pagebuilder -o jsonpath='{.status.sync.status}/{.status.health.status}' 2>/dev/null || true)"
-  [ "$state" = "Synced/Healthy" ] && break
-  sleep 5
-done
-[ "$state" = "Synced/Healthy" ] || fail "az Application nem lett Synced/Healthy ${TIMEOUT} s alatt (állapot: '${state:-ismeretlen}')"
-phase "Application Synced/Healthy"
+# --- Application, szinkron és ellenőrzések ---
+wait_synced() { # $1: várt revízió (üres: bármelyik)
+  local deadline=$((SECONDS + TIMEOUT)) state="" rev=""
+  while [ "$SECONDS" -lt "$deadline" ]; do
+    state="$(k -n argocd get applications.argoproj.io pagebuilder -o jsonpath='{.status.sync.status}/{.status.health.status}' 2>/dev/null || true)"
+    rev="$(k -n argocd get applications.argoproj.io pagebuilder -o jsonpath='{.status.sync.revision}' 2>/dev/null || true)"
+    if [ "$state" = "Synced/Healthy" ] && { [ -z "${1:-}" ] || [ "$rev" = "$1" ]; }; then return 0; fi
+    sleep 5
+  done
+  fail "az Application nem lett Synced/Healthy a várt revíziónál ${TIMEOUT} s alatt (állapot: '${state:-ismeretlen}', revízió: '${rev:-?}', várt: '${1:-bármelyik}')"
+}
 
-# --- A futó image-ek egyeznek a szinkronizált revízió manifesztjeivel ---
-revision="$(k -n argocd get applications.argoproj.io pagebuilder -o jsonpath='{.status.sync.revision}')"
-repo="$(k -n argocd get applications.argoproj.io pagebuilder -o jsonpath='{.spec.source.repoURL}')"
-slug="${repo#https://github.com/}"; slug="${slug%.git}"
-[[ "$revision" =~ ^[0-9a-f]{40}$ ]] || fail "érvénytelen revízió: '$revision'"
-expected="$(for f in backend worker nginx; do
-  curl -fsSL "https://raw.githubusercontent.com/$slug/$revision/deploy/app/$f.yaml" | grep -oE 'ghcr\.io/[a-z0-9-]+/pagebuilder-(backend|nginx):[0-9a-f]{40}'
-done | sort -u)"
-[ -n "$expected" ] || fail "a revízió ($revision) manifesztjeiben nincs saját image"
-running="$(k -n pagebuilder get pods -o jsonpath='{range .items[*]}{range .spec.containers[*]}{.image}{"\n"}{end}{range .spec.initContainers[*]}{.image}{"\n"}{end}{end}' | grep pagebuilder- | sort -u)"
-[ "$running" = "$expected" ] || fail "a futó image-ek eltérnek a revízióétól. Várt: $expected | Futó: $running"
-phase "futó image-ek = a revízió ($revision) manifesztjei: $(echo "$running" | sed 's/.*://' | sort -u | cut -c1-7 | tr '\n' ' ')"
+# A futó image-ek egyeznek a szinkronizált revízió manifesztjeivel; a revízió a GitHubról olvasott tartalom.
+check_images() {
+  revision="$(k -n argocd get applications.argoproj.io pagebuilder -o jsonpath='{.status.sync.revision}')"
+  local repo slug
+  repo="$(k -n argocd get applications.argoproj.io pagebuilder -o jsonpath='{.spec.source.repoURL}')"
+  slug="${repo#https://github.com/}"; slug="${slug%.git}"
+  [[ "$revision" =~ ^[0-9a-f]{40}$ ]] || fail "érvénytelen revízió: '$revision'"
+  expected="$(for f in backend worker nginx; do
+    curl -fsSL "https://raw.githubusercontent.com/$slug/$revision/deploy/app/$f.yaml" | grep -oE 'ghcr\.io/[a-z0-9-]+/pagebuilder-(backend|nginx):[0-9a-f]{40}'
+  done | sort -u)"
+  [ -n "$expected" ] || fail "a revízió ($revision) manifesztjeiben nincs saját image"
+  running="$(k -n pagebuilder get pods -o jsonpath='{range .items[*]}{range .spec.containers[*]}{.image}{"\n"}{end}{range .spec.initContainers[*]}{.image}{"\n"}{end}{end}' | grep pagebuilder- | sort -u)"
+  [ "$running" = "$expected" ] || fail "a futó image-ek eltérnek a revízióétól. Várt: $expected | Futó: $running"
+  [ -z "${1:-}" ] || [ "$(echo "$running" | sed 's/.*://' | sort -u)" = "$1" ] || fail "a futó címke nem a várt ($1): $running"
+}
 
-# --- Smoke teszt a Service-en át (a kind-ben nincs Traefik) ---
-k -n pagebuilder port-forward svc/nginx "$PORT:80" >/dev/null 2>&1 &
-PF_PID=$!
-for _ in $(seq 1 30); do
-  curl -fsS -o /dev/null "http://127.0.0.1:$PORT/up" 2>/dev/null && break
-  sleep 1
-done
-# A SANCTUM_STATEFUL_DOMAINS portot nem tartalmaz, ezért a Referer port nélküli.
-SMOKE_SKIP_COMPOSE=1 SMOKE_REFERER=http://localhost NGINX_PORT="$PORT" bash scripts/smoke.sh >"$WORK/smoke.log" 2>&1 \
-  || { cat "$WORK/smoke.log" >&2; fail "a smoke teszt elbukott"; }
-cat "$WORK/smoke.log"
-phase "smoke teszt (/up, SPA, regisztráció, publikálás, kiszolgálás)"
+# Smoke teszt a Service-en át (a kind-ben nincs Traefik); a port-forward a pod cseréjekor megszakad, ezért mindig újraindul.
+smoke() {
+  [ -z "$PF_PID" ] || kill "$PF_PID" 2>/dev/null || true
+  k -n pagebuilder port-forward svc/nginx "$PORT:80" >/dev/null 2>&1 &
+  PF_PID=$!
+  for _ in $(seq 1 30); do
+    curl -fsS -o /dev/null "http://127.0.0.1:$PORT/up" 2>/dev/null && break
+    sleep 1
+  done
+  # A SANCTUM_STATEFUL_DOMAINS portot nem tartalmaz, ezért a Referer port nélküli.
+  SMOKE_SKIP_COMPOSE=1 SMOKE_REFERER=http://localhost NGINX_PORT="$PORT" bash scripts/smoke.sh >"$WORK/smoke.log" 2>&1 \
+    || { cat "$WORK/smoke.log" >&2; fail "a smoke teszt elbukott"; }
+  cat "$WORK/smoke.log"
+}
+
+if [ "${GITOPS_DRILL:-}" = "1" ]; then
+  # Verzióváltás és rollback a Gitben tárolt kívánt állapot módosításával: eldobható ágon (nem a main-en),
+  # amelyet az Application követ. Kiindulás: a korábban telepített címke; váltás: a jelenlegi; rollback: git revert.
+  command -v git >/dev/null || fail "hiányzik: git"
+  DRILL_BRANCH="gitops-drill-${GITHUB_RUN_ID:-$(date +%s)}"
+  export GIT_AUTHOR_NAME=gitops-drill GIT_COMMITTER_NAME=gitops-drill
+  export GIT_AUTHOR_EMAIL=gitops-drill@users.noreply.github.com GIT_COMMITTER_EMAIL=gitops-drill@users.noreply.github.com
+  tag_of() { grep -oE 'pagebuilder-backend:[0-9a-f]{40}' | head -n1 | cut -d: -f2; }
+  TAG_NEW="$(tag_of <deploy/app/backend.yaml)"
+  TAG_OLD=""
+  for c in $(git log --format=%H -n 60 -- deploy/app/backend.yaml); do
+    t="$(git show "$c:deploy/app/backend.yaml" | tag_of)"
+    if [ -n "$t" ] && [ "$t" != "$TAG_NEW" ]; then TAG_OLD="$t"; break; fi
+  done
+  [ -n "$TAG_NEW" ] && [ -n "$TAG_OLD" ] || fail "nem található két különböző korábbi image-címke a git előzményeiben"
+  # Külön munkafa: a felhasználó munkakönyvtára és ága érintetlen marad.
+  git worktree add -q -b "$DRILL_BRANCH" "$WORK/drill" HEAD
+  WT="$WORK/drill"
+  g() { git -C "$WT" "$@"; }
+  retag() { sed -i -E "s#(pagebuilder-(backend|nginx)):[0-9a-f]{40}#\1:$1#g" "$WT"/deploy/app/backend.yaml "$WT"/deploy/app/worker.yaml "$WT"/deploy/app/nginx.yaml; }
+  retag "$TAG_OLD"
+  g commit -qam "GitOps-gyakorlat: kiindulás ${TAG_OLD:0:7}"
+  g push -q origin "$DRILL_BRANCH"; REMOTE_BRANCH_CREATED=1
+  sed "s#targetRevision: main#targetRevision: $DRILL_BRANCH#" deploy/argocd/application.yaml | k apply -f - >/dev/null
+
+  wait_synced ""; check_images "$TAG_OLD"; smoke
+  phase "1. első telepítés: ${TAG_OLD:0:7} (Synced/Healthy, futó image-ek = Git, smoke)"
+
+  retag "$TAG_NEW"
+  g commit -qam "GitOps-gyakorlat: váltás ${TAG_NEW:0:7}"
+  UPGRADE_SHA="$(g rev-parse HEAD)"
+  g push -q origin "$DRILL_BRANCH"
+  wait_synced "$UPGRADE_SHA"; check_images "$TAG_NEW"; smoke
+  phase "2. verzióváltás: ${TAG_OLD:0:7} → ${TAG_NEW:0:7} (commit ${UPGRADE_SHA:0:7})"
+
+  g revert --no-edit "$UPGRADE_SHA" >/dev/null
+  ROLLBACK_SHA="$(g rev-parse HEAD)"
+  g push -q origin "$DRILL_BRANCH"
+  wait_synced "$ROLLBACK_SHA"; check_images "$TAG_OLD"; smoke
+  phase "3. rollback git revert-tel: ${TAG_NEW:0:7} → ${TAG_OLD:0:7} (commit ${ROLLBACK_SHA:0:7})"
+else
+  k apply -f deploy/argocd/application.yaml >/dev/null
+  wait_synced ""
+  phase "Application Synced/Healthy"
+  check_images ""
+  phase "futó image-ek = a revízió ($revision) manifesztjei: $(echo "$running" | sed 's/.*://' | sort -u | cut -c1-7 | tr '\n' ' ')"
+  smoke
+  phase "smoke teszt (/up, SPA, regisztráció, publikálás, kiszolgálás)"
+fi
 
 # --- Mérés ---
 node_stats="$(docker stats --no-stream --format '{{.MemUsage}} memória, {{.CPUPerc}} CPU' "$CLUSTER-control-plane" 2>/dev/null || echo 'nem mérhető')"

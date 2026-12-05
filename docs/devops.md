@@ -93,7 +93,7 @@ Az Argo CD sync és a clusteres smoke teszt nem a PR-ágon fut, hanem a kézzel 
 
 ## GitOps, deploy és rollback
 
-> **Bizonyítottság:** igazolt a tag-bump PR (#85). Az Argo CD szinkron kind-en igazolt (T6.4/2a); a rollback (`git revert`) clusteren **nem futott le**, a leírás ott a tervezett működés.
+> **Bizonyítottság:** igazolt a tag-bump PR (#85). Az Argo CD szinkron kind-en igazolt (T6.4/2a); az első telepítés, a verzióváltás és a rollback (`git revert`) kind-clusteren igazolt (T6.4/2b, lásd lent); az Azure/k3s-en nem futott.
 
 - Az Argo CD a `main` ág `deploy/app` könyvtárát szinkronizálja (`deploy/argocd/application.yaml`: automated sync, self-heal, prune). A kézzel létrehozott `pagebuilder-secrets` nem része a gitnek, ezért a prune nem érinti.
 - A tag-commit PR-ban érkezik (a branch protection érvényben marad, lásd „Tag-bump PR”); alkalmazás-rollback: a tag-commit `git revert`-je; az Argo CD visszaállítja az előző image-et. Minden deploy és rollback commitként visszakereshető.
@@ -112,13 +112,28 @@ A `publish` után a `bump` job (csak `main` push; `contents` és `pull-requests:
 
 ### GitOps-ellenőrzés kind-en (T6.4/2a)
 
-`bash scripts/gitops-check.sh` (Linux vagy Git Bash; CI: `GitOps` workflow, csak kézi indítás, `contents: read`): eldobható `pagebuilder-gitops` kind-klaszter, Argo CD, a `deploy/app` szinkronja a GitHubon lévő `main` ágról, majd smoke teszt a `nginx` Service-en át (`port-forward`). Távoli ágat nem hoz létre. A takarítás hiba esetén is lefut, de csak az ebben a futásban létrehozott klasztert törli; meglévő azonos nevű klaszterhez nem nyúl (`GITOPS_KEEP=1`: hibakereséshez megtartja).
+`bash scripts/gitops-check.sh` (Linux vagy Git Bash; CI: `GitOps` workflow, csak kézi indítás): eldobható `pagebuilder-gitops` kind-klaszter, Argo CD, a `deploy/app` szinkronja a GitHubon lévő `main` ágról, majd smoke teszt a `nginx` Service-en át (`port-forward`). Távoli ágat nem hoz létre. A takarítás hiba esetén is lefut, de csak az ebben a futásban létrehozott klasztert törli; meglévő azonos nevű klaszterhez nem nyúl (`GITOPS_KEEP=1`: hibakereséshez megtartja).
 
 - **Pinnelt:** kind v0.33.0 (ellenőrző összeg a szkriptben), `kindest/node` v1.37.0 digesttel, Argo CD v3.6.1 (a manifeszt összege és a három image digestje a szkriptben). A titkok a futásban generált, eldobható értékek.
 - **Igazolt (helyi futás, Windows 11, Docker Desktop, 2026-11-22):** az `Application` `Synced/Healthy`; a futó image-címke megegyezik a szinkronizált revízió manifesztjeivel; a smoke teszt (`/up`, SPA, regisztráció, publikálás a workeren és a `sites-data` PVC-n át, kiszolgálás) sikeres. Idő: 3 perc 18 s (klaszter 32 s, Argo CD 48 s, szinkron 109 s); a node-konténer 1,9 GiB memóriát használt. 
 - **Igazolt (CI, `GitOps` workflow, `main` 808ff1c, `ubuntu-latest`):** a 45032500870-es futás sikeres: `Synced/Healthy`, a futó image-ek egyeznek a revízióval, a smoke teszt sikeres; a futás 2 perc 44 s (klaszter 40 s, Argo CD 55 s, szinkron 51 s), a node-konténer 1,58 GiB memóriát használt. **Az első futás (45031524938, ugyanaz a kód) sikertelen volt:** az `argocd-redis` pod `ImagePullBackOff` állapotban maradt (a `public.ecr.aws` image-et nem sikerült letölteni), az Argo CD telepítése lejárt, az `Application` nem jött létre. A pull-hiba pontos oka nem rögzült (a diagnosztika az `argocd` névtér eseményeit nem írja ki); gyanú a névtelen letöltési korlát vagy átmeneti hálózati hiba, ez nincs bizonyítva. Kódmódosítás nélküli újrafuttatás sikeres volt, tehát a CI-futás nem determinisztikusan stabil.
 - **Leletek:** (1) a kind-ben nincs ingress-vezérlő, ezért az Ingress nem kap címet, és az Argo `Progressing`-ben tartaná az alkalmazást; a szkript csak az Ingress egészségellenőrzését írja felül (a k3s-ben a Traefik ad címet, ezt nem igazoltuk). (2) A telepítő által kezelt `argocd-cm` ugyanazzal a field managerrel újraalkalmazva elveszti a címkéit, és az Argo `Unknown` állapotban marad; ezért külön field manager kell. (3) A worker az első indításkor a MySQL készenléte előtt újraindul, majd magától helyreáll.
-- **Nem igazolt:** a deploy és a rollback (a T6.4/2b nem készül el), a Traefik Ingress, az Azure/k3s.
+- **Nem igazolt:** a Traefik Ingress, az Azure/k3s (a verzióváltás és a rollback kind-en igazolt, lásd lent).
+
+### Verzióváltás és rollback kind-en (T6.4/2b)
+
+`GITOPS_DRILL=1 bash scripts/gitops-check.sh` (CI: `GitOps` workflow, `drill` bemenet; `contents: write` csak ehhez, a main-t nem módosítja). A szkript egy eldobható `gitops-drill-<futás-azonosító>` ágat hoz létre külön munkafában, az `Application` ezt az ágat követi. A Gitben tárolt kívánt állapot módosítása az egyetlen beavatkozás; a rollback a verzióváltó commit `git revert`-je. Minden lépés után: `Synced/Healthy` a várt revíziónál, a futó pod-ok image-címkéi egyeznek a revízió manifesztjeivel (a GitHubról olvasva), és a smoke teszt (regisztráció, publikálás, kiszolgálás) sikeres. A két címke a `deploy/app` git-előzményeiből jön (a korábbi és a jelenlegi, mindkettő valóban publikált). Az ág a futás végén törlődik.
+
+Igazolás: [`GitOps` futás 47506535654](https://github.com/Pgabo99/PageBuilder/actions/runs/47506535654) (`feature/346-gitops-rollback`, `ubuntu-latest`, 2026-12-05), kind v0.33.0, Argo CD v3.6.1:
+
+| Lépés | Eredmény | Git-commit | Idő |
+|---|---|---|---|
+| kind + Argo CD | telepítve | – | 38 s + 24 s |
+| 1. első telepítés (címke `5d9c103`) | Synced/Healthy, futó image = Git, smoke OK | kiinduló ág-commit | 58 s |
+| 2. verzióváltás `5d9c103` → `4ba7065` | Synced/Healthy a `c56d7bc` revíziónál, smoke OK | `c56d7bc` | 226 s |
+| 3. rollback `git revert` | Synced/Healthy a `b9dbea6` revíziónál, `5d9c103` fut, smoke OK | `b9dbea6` | 236 s |
+
+Korlátok: helyi kind, nem a k3s; nincs valódi TLS és Traefik; a GitOps-forrás a GitHub-repó egy eldobható ága; az adatbázis-séma nem változott a két verzió közt, ezért a rollback adat-visszafordítását nem igazoltuk; a futás kézi indítású, nem kötelező check.
 
 ### Argo CD bootstrap (a VM és a k3s létrejötte után, egyszer)
 
