@@ -82,7 +82,9 @@ done
 $DC up -d --wait blackbox prometheus grafana
 
 step "Prometheus: célpontok és szintetikus SLI-k"
-wait_for "minden célpont fut (5 db)" 90 val_is 'count(up == 1)' 5
+wait_for "minden célpont fut (6 db)" 90 val_is 'count(up == 1)' 6
+wait_for "az alkalmazás publikálási és queue metrikái olvashatók" 60 nonempty 'pagebuilder_publish_total{job="app",status="succeeded"}'
+wait_for "queue-hossz metrika olvasható" 60 nonempty 'pagebuilder_queue_length{job="app"}'
 wait_for "API-próba sikeres (probe_success=1)" 60 val_is 'probe_success{layer="synthetic",probe="api_health"}' 1
 wait_for "SPA-próba sikeres (probe_success=1)" 60 val_is 'probe_success{layer="synthetic",probe="spa"}' 1
 # Stabil állapot (rövid ablak): a próbák folyamatosan sikeresek és gyorsak.
