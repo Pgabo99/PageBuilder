@@ -1,6 +1,8 @@
 # Publikálás
 
 > **Bővített terv** a beadandó utáni továbbfejlesztéshez; nem karbantartott. Az MVP-hatókör: [roadmap](roadmap.md), a halasztott elemek: [backlog](backlog.md).
+>
+> **Megvalósult (MVP):** webhelyszintű, aszinkron publikálás `PublishWebsite` jobbal és `SitePublisher`-rel: az oldalak Blade-ből statikus HTML-ként egy ideiglenes könyvtárba készülnek, majd rename-mel cserélik az élő `{PUBLISH_PATH}/{slug}` könyvtárat (hiba esetén az előző verzió marad); állapot a `websites` táblán (`queued`/`running`/`succeeded`/`failed`); a görgetéses animáció szkriptjének másolása. Folyamat: [architecture](architecture.md#felhasználói-folyamatok). **Nem megvalósított (terv):** `deployments`, `page_versions`, manifest és checksum, release-könyvtárak és symlink, megőrzés, beragadt job jelölése, `deployment_logs`, metrikák, rollback.
 
 Aszinkron, webhelyszintű, atomi aktiválással. A publikálás és a rollback ugyanazt az állapotgépet, lockot és jobot használja.
 
@@ -58,15 +60,17 @@ Bármely hiba a 7. lépés előtt az éles verziót érintetlenül hagyja.
 - A timeout, a `tries` és a `backoff` konfigurálható. Technikai hibánál retry, validációs hibánál nincs.
 - A beragadt deploymenteket (`queued` vagy `running` a konfigurált időkorláton túl) a scheduler `failed`-re állítja, naplóbejegyzéssel.
 
-## Rollback
+## Rollback (terv, nem megvalósított)
+
+**A weboldal felhasználói rollbackje nincs megvalósítva:** a felhasználó nem tud korábbi publikált verzióra visszalépni. Ami megvan: az atomi csere és az előző verzió megőrzése hibánál (a `SitePublisher` az újat ideiglenes könyvtárba építi, és csak sikeres építés után cseréli; hiba esetén az előző verzió érintetlen). Az alábbi leírás a tervezett működés.
 
 - Új `deployments` sor: `type = rollback`, `source_deployment_id` = az adott webhely egy `succeeded` deploymentje; rollback típusú cél esetén annak eredeti publish forrása.
 - Lépések: a forrás-release manifest-ellenőrzése → ha hiányzik vagy sérült, újragenerálás a forrás `page_versions` pillanatképeiből → atomi symlink-csere → rögzítés.
 - Sikertelen rollbacknél az aktuális éles verzió marad. A draft nem változik.
 
-## Megőrzés
+## Megőrzés (terv, nem megvalósított)
 
-Webhelyenként az utolsó N (alapértelmezés 10, konfigurálható) sikeres release-könyvtár marad. Soha nem törlődik az aktív release, egy futó deployment forrása, és amire épp rollback készül. A `page_versions` sorok megmaradnak.
+Megvalósult: csak az élő verzió van meg; a csere idejére tartó ideiglenes könyvtárakat a `SitePublisher` a futás végén törli, régi release-ek nincsenek. Terv: webhelyenként az utolsó N (alapértelmezés 10, konfigurálható) sikeres release-könyvtár marad. Soha nem törlődik az aktív release, egy futó deployment forrása, és amire épp rollback készül. A `page_versions` sorok megmaradnak.
 
 ## Naplók és metrikák
 

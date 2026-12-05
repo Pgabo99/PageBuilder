@@ -301,6 +301,30 @@ jobs:
             echo "$path OK"
           done
 
+      # CycloneDX SBOM a ténylegesen publikált (digest alapján letöltött) image-ekről; az artifact neve a commit SHA-t
+      # tartalmazza, a manifest az image-címkét és a digestet köti hozzá.
+      - name: SBOM (CycloneDX)
+        run: |
+          mkdir -p sbom
+          for name in backend nginx; do
+            if [ "$name" = backend ]; then ref="$BACKEND_DIGEST"; else ref="$NGINX_DIGEST"; fi
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache -v "$PWD/sbom:/sbom" "$TRIVY" \
+              image --format cyclonedx --output "/sbom/sbom-$name-$GITHUB_SHA.cdx.json" "$ref"
+            jq -e '.bomFormat == "CycloneDX" and (.components | length) > 0' "sbom/sbom-$name-$GITHUB_SHA.cdx.json" > /dev/null
+          done
+          jq -n --arg sha "$GITHUB_SHA" --arg backend_tag "$BACKEND_IMAGE" --arg backend_digest "$BACKEND_DIGEST" \
+            --arg nginx_tag "$NGINX_IMAGE" --arg nginx_digest "$NGINX_DIGEST" \
+            '{commit: $sha, images: {backend: {tag: $backend_tag, digest: $backend_digest}, nginx: {tag: $nginx_tag, digest: $nginx_digest}}}' \
+            > "sbom/manifest-$GITHUB_SHA.json"
+
+      - name: SBOM feltöltése
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom-${{ github.sha }}
+          path: sbom
+          retention-days: 90
+          if-no-files-found: error
+
       - name: Összefoglaló
         if: always()
         run: |
@@ -310,6 +334,8 @@ jobs:
             echo "|---|---|---|"
             echo "| backend | \`$BACKEND_IMAGE\` | \`${BACKEND_DIGEST#*@}\` |"
             echo "| nginx | \`$NGINX_IMAGE\` | \`${NGINX_DIGEST#*@}\` |"
+            echo
+            echo "SBOM (CycloneDX): artifact \`sbom-$GITHUB_SHA\` (90 nap)."
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Kijelentkezés

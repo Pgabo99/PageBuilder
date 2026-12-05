@@ -23,7 +23,27 @@ Hatókör: a rendszert nem telepítjük Azure-ba vagy más publikus felhőbe. A 
 
 ## Alkalmazás (MVP)
 
-Regisztráció és bejelentkezés (Sanctum); webhelyek és oldalak CRUD, Policy-vel; szerkesztő 13 komponenstípussal (címsor H1–H6 szinttel, a szinttől független előre definiált mérettel és igazítással, szöveg (opcionálisan formázott: félkövér, dőlt, listák, link), gomb/link (kitöltött, körvonalas, halvány vagy szöveges stílussal, választható mérettel, igazítással és lekerekítéssel), kártyacsoport (választható oszlopszámmal, ikonhellyel és -mérettel, szövegigazítással, kerettel, árnyékkal, lekerekítéssel, gombhellyel és térközökkel): 1–6 kártya ikonnal, címmel, leírással és opcionális gombbal, elválasztó vonal vastagsággal, stílussal és színnel, állítható függőleges térköz (1–20 rem), értesítődoboz (információ, siker, figyelmeztetés, hiba; opcionális ikon és cím), idézet szerzővel és opcionális, linkelhető forrással, statisztikák (1–6 kiemelt érték megnevezéssel, ikonnal, előtaggal és utótaggal, animáció nélkül), közösségi média (8 platform márkaikonja és linkje, sorrendezhető), lábléc (copyright, linkek, e-mail, telefon, cím; oldalanként egy, a publikált oldal végén), becsukható részek: 1–20 rész natív details/summary elemekkel, JavaScript nélkül, részenként ikonnal, alapállapottal és beágyazott komponensekkel (egy szint), választható „egyszerre egy nyitva” móddal, oszlopok: 2–3 oszlop, bennük komponensek (egy beágyazási szint), kis képernyőn egymás alatt), komponensenként választható belépési animáció (áttűnés, beúszás három irányból, felnagyítás; a lábléc kivételével), a címsorhoz választható előre definiált ikonnal (20 Feather-ikon, [licenc](third-party-licenses.md)), egyszerű drag & droppal, a komponensek a `pages.content` JSON oszlopban; a webhely megjelenése: téma, kiemelőszín és egyedi színpaletta (háttér, szöveg, elsődleges szín a `websites.palette` JSON oszlopban, WCAG AA kontrasztfigyelmeztetéssel); publikálás queue jobbal statikus HTML-be, kiszolgálás `/sites/{slug}/` alatt, állapot: folyamatban / kész / hibás. A szerkesztő egységes, visszafogott animációkat használ (közös tokenek, `prefers-reduced-motion` tiszteletben tartva; a publikált accordion is smooth nyílik, ahol a böngésző támogatja), a komponensek az „+ Elem hozzáadása” kategorizált, kereshető, összecsukható választóból vehetők fel. A legördülő listák egységes, egyedi `SelectField` komponensek (billentyűzettel használhatók, a panel nem vágódik le, szükség esetén felfelé nyílik).
+- Regisztráció és bejelentkezés (Sanctum); webhelyek és oldalak CRUD, Policy-vel.
+- Szerkesztő 13 komponenstípussal (`componentTypes` a frontendben, `PageContentRules::TYPES` a backendben):
+  - címsor H1–H6 szinttel, a szinttől független előre definiált mérettel és igazítással;
+  - szöveg (opcionálisan formázott: félkövér, dőlt, listák, link);
+  - gomb/link (kitöltött, körvonalas, halvány vagy szöveges stílussal, választható mérettel, igazítással és lekerekítéssel);
+  - kártyacsoport (választható oszlopszámmal, ikonhellyel és -mérettel, szövegigazítással, kerettel, árnyékkal, lekerekítéssel, gombhellyel és térközökkel): 1–6 kártya ikonnal, címmel, leírással és opcionális gombbal;
+  - elválasztó vonal vastagsággal, stílussal és színnel;
+  - állítható függőleges térköz (1–20 rem);
+  - értesítődoboz (információ, siker, figyelmeztetés, hiba; opcionális ikon és cím);
+  - idézet szerzővel és opcionális, linkelhető forrással;
+  - statisztikák (1–6 kiemelt érték megnevezéssel, ikonnal, előtaggal és utótaggal, animáció nélkül);
+  - közösségi média (8 platform márkaikonja és linkje, sorrendezhető);
+  - lábléc (copyright, linkek, e-mail, telefon, cím; oldalanként egy, a publikált oldal végén);
+  - becsukható részek: 1–20 rész natív details/summary elemekkel, JavaScript nélkül, részenként ikonnal, alapállapottal és beágyazott komponensekkel (egy szint), választható „egyszerre egy nyitva” móddal;
+  - oszlopok: 2–3 oszlop, bennük komponensek (egy beágyazási szint), kis képernyőn egymás alatt.
+- Komponensenként választható belépési animáció (áttűnés, beúszás három irányból, felnagyítás; a lábléc kivételével), indítása oldalbetöltéskor (CSS) vagy görgetéskor (`scroll-reveal.js`, a publikált oldalak CSP-je `script-src 'self'`).
+- A címsorhoz választható előre definiált ikon (20 Feather-ikon, [licenc](third-party-licenses.md)).
+- Két szerkesztési mód: kétoszlopos és vizuális (oldalsáv, beszúrási pontok, drag & drop beágyazva is); a komponensek a `pages.content` JSON oszlopban.
+- A webhely megjelenése: téma, kiemelőszín és egyedi színpaletta (háttér, szöveg, elsődleges szín a `websites.palette` JSON oszlopban, WCAG AA kontrasztfigyelmeztetéssel).
+- Publikálás queue jobbal statikus HTML-be, kiszolgálás `/sites/{slug}/` alatt, állapot: folyamatban / kész / hibás.
+- A szerkesztő egységes, visszafogott animációkat használ (közös tokenek, `prefers-reduced-motion` tiszteletben tartva; a publikált accordion is smooth nyílik, ahol a böngésző támogatja), a komponensek az „+ Elem hozzáadása” kategorizált, kereshető, összecsukható választóból vehetők fel. A legördülő listák egységes, egyedi `SelectField` komponensek (billentyűzettel használhatók, a panel nem vágódik le, szükség esetén felfelé nyílik).
 
 ## M1 – Fejlesztői környezet
 
@@ -59,7 +79,7 @@ Regisztráció és bejelentkezés (Sanctum); webhelyek és oldalak CRUD, Policy-
 | ID | Feladat |
 |---|---|
 | T4.1 ✅ | Webhelyek API és Policy (idegen erőforrásra 404) |
-| T4.2 ✅ | Oldalak API, `content` JSON validálása (3 típus) |
+| T4.2 ✅ | Oldalak API, `content` JSON validálása (kezdetben 3 típus, a mostani 13 az „Alkalmazás” szakaszban) |
 | T4.3 ✅ | Frontend: webhely- és oldalkezelés |
 | T4.4 ✅ | Szerkesztő: komponensek hozzáadása, szerkesztése, törlése, drag & drop, mentés |
 
@@ -97,7 +117,7 @@ Regisztráció és bejelentkezés (Sanctum); webhelyek és oldalak CRUD, Policy-
 | ID | Feladat |
 |---|---|
 | T8.1/1 ✅ | E2E-környezet: konfigurálható auth-korlát, Playwright Compose-profil, `scripts/e2e.sh`, próbateszt |
-| T8.1/2 ✅ | Három folyamat (szerkesztés és mentés; publikálás; hibaút) Playwrighttal, CI `e2e` job, hibakeresési artifact |
+| T8.1/2 ✅ | Három E2E-folyamat (szerkesztés és mentés; publikálás; hibaút) Playwrighttal, CI `e2e` job, hibakeresési artifact; a negyedik folyamat, a helyreállítás a T7.3 gyakorlata ([architecture](architecture.md#felhasználói-folyamatok)) |
 | T8.2 ✅ | README, architektúra véglegesítése, AI audit |
 
 ## Technikai adósság
