@@ -23,11 +23,11 @@ Vizuális weboldalszerkesztő egyetemi Cloud és DevOps beadandóhoz: webhelyek 
 - [M6 terv és költségbecslés (archív)](docs/m6-terv.md)
 - [AI-használat](docs/ai-usage.md)
 
-## Beadási bizonyítékok
+## DevOps megvalósítás és eredmények
 
-Mindegyik állítás ellenőrizhető a megadott helyen; a terv és a megvalósult állapot a dokumentumokban külön jelölt.
+A megvalósított képességek és ellenőrzéseik, a megadott helyen visszakereshetően; a terv és a megvalósult állapot a dokumentumokban külön jelölt.
 
-| Szempont | Bizonyíték |
+| Terület | Megvalósítás és ellenőrzés |
 |---|---|
 | Architektúra, felhasználói folyamatok | [architecture.md](docs/architecture.md) (döntésnapló, „Felhasználói folyamatok”: regisztráció–szerkesztés, publikálás sorban, hibaút, helyreállítás) |
 | Reprodukálható környezet | [Első indítás](#első-indítás) (a CI `install` jobja minden PR-on tiszta checkouton); tiszta, külön könyvtárba klónozott checkouton kézzel is végigvíve (2026-12-05, `2223b59`): build, composer/npm, migráció, `smoke.sh` és a publikálási E2E zöld |
