@@ -302,6 +302,7 @@ A beadandóban rövidebb ablakban, reprodukálható k6 terheléssel demonstrálj
   | Futás | Hatókör | RPO | RTO | leállítás | restore + manifeszt | újraindítás | ellenőrzés (DB, HTTP, fájl, smoke) | mentés | mentés mérete (DB, sites-data) |
   |---|---|---|---|---|---|---|---|---|---|
   | helyi (Windows 11, Docker Desktop, 2026-12-04) | DB + sites-data | 44 s | 90 s | 18 s | 13 s | 12 s | 47 s (2 + 1 + 0 + 44) | 2 s | 2410, 3187 bájt |
+  | CI (`ubuntu-latest`, [futás 47506996339](https://github.com/Pgabo99/PageBuilder/actions/runs/47506996339), PR #362 `main`-futása, 2026-12-05) | DB + sites-data | 6 s | 22 s | 2 s | 3 s | 12 s | 5 s (0 + 1 + 0 + 4) | 1 s | 2406, 3187 bájt |
   | helyi (Windows 11, Docker Desktop, 2026-11-21) | csak DB | 34 s | 76 s | | 13 s | | | 1 s | 2364 bájt |
   | CI (`ubuntu-latest`, PR #105) | csak DB | 5 s | 18 s | | 2 s | | | 0 s | 2353 bájt |
 

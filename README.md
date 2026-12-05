@@ -23,6 +23,25 @@ Vizuális weboldalszerkesztő egyetemi Cloud és DevOps beadandóhoz: webhelyek 
 - [M6 terv és költségbecslés (archív)](docs/m6-terv.md)
 - [AI-használat](docs/ai-usage.md)
 
+## Beadási bizonyítékok
+
+Mindegyik állítás ellenőrizhető a megadott helyen; a terv és a megvalósult állapot a dokumentumokban külön jelölt.
+
+| Szempont | Bizonyíték |
+|---|---|
+| Architektúra, felhasználói folyamatok | [architecture.md](docs/architecture.md) (döntésnapló, „Felhasználói folyamatok”: regisztráció–szerkesztés, publikálás sorban, hibaút, helyreállítás) |
+| Reprodukálható környezet | [Első indítás](#első-indítás) (a CI `install` jobja minden PR-on tiszta checkouton); tiszta, külön könyvtárba klónozott checkouton kézzel is végigvíve (2026-12-05, `2223b59`): build, composer/npm, migráció, `smoke.sh` és a publikálási E2E zöld |
+| Tesztek és CI | [CI-futások](https://github.com/Pgabo99/PageBuilder/actions/workflows/ci.yml); `main` kötelező ellenőrzései: `backend`, `frontend`, `security`, `images`, `e2e`, `secrets`, `install`, `terraform` ([devops.md](docs/devops.md#ci-mvp)); stratégia: [testing-strategy.md](docs/testing-strategy.md) |
+| Artifactok, SBOM, titkok | CycloneDX SBOM minden publikált image-hez, `sbom-<commit SHA>` CI-artifact a digest-manifesttel ([devops.md](docs/devops.md#sbom-cyclonedx), példa: [futás 47509390564](https://github.com/Pgabo99/PageBuilder/actions/runs/47509390564)); Trivy-kapu, secret-ellenőrzés, titkok csak env/secret store-ban ([security.md](docs/security.md)) |
+| Deployment és rollback | Image-tag PR (`bump` job); kind + Argo CD: első telepítés, verzióváltás, `git revert` rollback igazolva: [GitOps futás 47506535654](https://github.com/Pgabo99/PageBuilder/actions/runs/47506535654) ([devops.md](docs/devops.md#verzióváltás-és-rollback-kind-en-t642b)); az Azure/k3s nincs kitelepítve |
+| CD, GitOps | `deploy/app` manifesztek + Argo CD `Application`; a manifesztek sémaellenőrzése a CI `manifests` jobjában |
+| IaC | `infra/` Terraform (fmt, validate, offline `terraform test` a CI-ban); `apply` nem futott, felhőerőforrás nincs |
+| Metrikák, naplózás, SLO | Publikálási és queue-metrikák, JSON-napló kérés-azonosítóval, Grafana-dashboard: [képernyőkép](docs/ui/monitoring/grafana-dashboard.png), [devops.md](docs/devops.md#monitoring-helyi-megvalósítva); a SLO-k szintetikus, rövid ablakú mérések (30 napos rendelkezésre állás nem állítható) |
+| Megbízhatóság, helyreállítás | Adatbázis és `sites-data` mentés/visszaállítás, katasztrófa-gyakorlat HTTP-ellenőrzéssel; mért RTO helyben 90 s, CI-ban 22 s ([devops.md](docs/devops.md#backup-és-restore-helyi-megvalósítva)) |
+| AI-munkafolyamat | [ai-usage.md](docs/ai-usage.md), [ai-audit.md](docs/ai-audit.md); a PR-okon nincs GitHub-review, a kapuzást a branch protection és a CI adja |
+
+Ismert korlátok: [backlog.md](docs/backlog.md), felhasználói weboldal-rollback nincs, Azure nincs kitelepítve, SPA-oldali CSP még nincs.
+
 ## Telepítés és futtatás
 
 Minden parancs konténerben fut; a gépen csak az alábbi előfeltételek kellenek.
