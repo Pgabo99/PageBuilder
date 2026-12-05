@@ -242,10 +242,30 @@ jobs:
           tf validate
           tf test
 
+  # A deploy/app Kubernetes-manifestek séma szerinti ellenőrzése (nem igényel clustert). A kubeconform
+  # kiadása rögzített verzió és SHA-256 ellenőrzőösszeg szerint töltődik le.
+  manifests:
+    name: manifests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: kubeconform
+        env:
+          KUBECONFORM_VERSION: v0.8.0
+          KUBECONFORM_SHA256: 9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466ec287883
+          # A k3s által használt Kubernetes-verzióhoz igazodó séma.
+          KUBERNETES_VERSION: 1.33.0
+        run: |
+          curl -fsSL -o kubeconform.tar.gz "https://github.com/yannh/kubeconform/releases/download/$KUBECONFORM_VERSION/kubeconform-linux-amd64.tar.gz"
+          echo "$KUBECONFORM_SHA256  kubeconform.tar.gz" | sha256sum -c -
+          tar -xzf kubeconform.tar.gz kubeconform
+          ./kubeconform -strict -summary -kubernetes-version "$KUBERNETES_VERSION" deploy/app
+
   publish:
     name: publish
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [backend, frontend, security, images, install, scripts]
+    needs: [backend, frontend, security, images, install, scripts, manifests]
     runs-on: ubuntu-latest
     permissions:
       contents: read
