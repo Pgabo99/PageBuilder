@@ -41,4 +41,14 @@ test('publikálás: a publikált oldal tényleges tartalma elérhető, az állap
   await toggle.click()
   await expect(toggle).toHaveAttribute('aria-expanded', 'true')
   await expect(page.locator('.publish__details')).toContainText(`/sites/${slug}/`)
+
+  // Megfigyelhetőség: a belső porton a sikeres publikálás számlálóban látszik; a nyilvános porton a végpont nem érhető el.
+  const origin = new URL(page.url()).hostname
+  const internal = await page.request.get(`http://${origin}:9102/metrics`)
+  expect(internal.ok()).toBe(true)
+  const body = await internal.text()
+  expect(body).toMatch(/pagebuilder_publish_total\{status="succeeded"\} [1-9]/)
+  expect(body).toContain('pagebuilder_queue_length ')
+  const publicResponse = await page.request.get('/metrics')
+  expect(await publicResponse.text()).not.toContain('pagebuilder_publish_total')
 })
