@@ -82,4 +82,7 @@ ok "publikálás (worker, queue)"
 curl -fsS "$BASE/sites/$SLUG/" | grep -q "Smoke $RUN_ID" || fail "a publikált oldal nem érhető el a /sites/$SLUG/ címen"
 ok "publikált oldal kiszolgálva (/sites/$SLUG/)"
 
+# SMOKE_OUT: a publikált webhely azonosítói (slug, egyedi szöveg) egy fájlba, a katasztrófa-gyakorlat ellenőrzéséhez.
+[ -z "${SMOKE_OUT:-}" ] || printf '%s\n%s\n' "$SLUG" "Smoke $RUN_ID" >"$SMOKE_OUT"
+
 echo "Minden ellenőrzés sikeres."
