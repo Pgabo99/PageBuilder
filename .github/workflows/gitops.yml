@@ -1,12 +1,18 @@
 name: GitOps
 
 # Csak kézzel indítható; nem kötelező ellenőrzés. Eldobható kind-klaszterben telepíti az Argo CD-t, és
-# szinkronizálja a main ág deploy/app könyvtárát (távoli ágat nem hoz létre és nem módosít).
+# szinkronizálja a deploy/app könyvtárat. A `drill` bemenettel a verzióváltást és a rollbacket is bizonyítja egy
+# eldobható `gitops-drill-*` ágon (a main-t nem módosítja; az ág a futás végén törlődik, ezért kell `contents: write`).
 on:
   workflow_dispatch:
+    inputs:
+      drill:
+        description: "Verzióváltás és rollback bizonyítása (eldobható ágon)"
+        type: boolean
+        default: true
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: gitops-${{ github.ref }}
@@ -16,9 +22,13 @@ jobs:
   kind-argocd:
     name: kind-argocd
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
 
-      - name: kind és Argo CD, első szinkron
+      - name: kind és Argo CD (telepítés, verzióváltás, rollback)
+        env:
+          GITOPS_DRILL: ${{ inputs.drill && '1' || '0' }}
         run: bash scripts/gitops-check.sh
