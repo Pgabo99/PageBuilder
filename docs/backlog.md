@@ -22,10 +22,10 @@ A beadandó után, igény szerint. A részletes, bővített terv a `docs/` több
 - Kustomize-overlayek, staging környezet
 - Sealed Secrets, Key Vault, titok-rotáció
 - Terraform távoli state zárolással
-- cert-manager, CSP
+- cert-manager; a SPA-oldali CSP és Referrer-Policy (#350, javaslat és korlát: [security.md](security.md#spa-oldali-fejlécek-halasztva))
 - Gitleaks, image-aláírás, CodeQL
 - Nem root, multi-stage fejlesztői image-ek
-- JSON-naplózás, Laravel `/metrics`, Alertmanager, blackbox exporter, Application Insights, Loki
+- Alertmanager, Application Insights, Loki
 - k6 terheléses mérés
 - Heti automatikus restore-teszt, DR-gyakorlat, runbookok, Velero, point-in-time restore
 - Redis cache elkülönítése (külön adatbázis vagy példány)
