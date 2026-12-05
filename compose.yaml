@@ -21,6 +21,8 @@ x-backend: &backend
     AUTH_THROTTLE_PER_MINUTE: ${AUTH_THROTTLE_PER_MINUTE:-5}
     # A szerver üzeneteinek nyelve; a helyi backend/.env régi `en` értékét is felülírja (állítható a gyökér .env-ben).
     APP_LOCALE: ${APP_LOCALE:-hu}
+    # Strukturált (JSON) napló stderr-re, kérés-azonosítóval; felülírja a helyi backend/.env fájlnaplóját.
+    LOG_CHANNEL: json
   volumes:
     - ./backend:/var/www/backend
 
