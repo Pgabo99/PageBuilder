@@ -14,8 +14,8 @@ Hatókör: a rendszert nem telepítjük Azure-ba vagy más publikus felhőbe. A 
 | Setup és repository (5) | Compose-stack, README telepítési és futtatási útmutató (Windows, Linux, macOS), tiszta gépen reprodukálható indítás valódi secretek nélkül, branch protection, issue/PR workflow |
 | CI (9) | GitHub Actions PR-ra: Pint, ESLint, `vue-tsc`, Pest, Vitest, Playwright (felhasználói út) |
 | Artifact és security (7) | SHA-tagelt image-ek a GHCR-ben; Trivy (fs, image, config), `composer audit`, `npm audit` |
-| Deployment és rollback (9) | a CI az image taget PR-ban írja át a `deploy/`-ban (a branch protection érvényben marad); bizonyított: a tag-bump PR (#85) és a manifesztek Trivy config vizsgálata; a kind + Argo CD szinkron igazolt (T6.4/2a); a clusteres rollback (`git revert`) **nincs bizonyítva**, a T6.4/2b nem készül el |
-| GitOps (5) | sima manifestek (`deploy/`), Argo CD `Application`; bizonyított: a valódi Argo CD sync kind-en, helyben és CI-ban (T6.4/2a); a rollback **nincs bizonyítva** (a T6.4/2b nem készül el) |
+| Deployment és rollback (9) | a CI az image taget PR-ban írja át a `deploy/`-ban (a branch protection érvényben marad); bizonyított: a tag-bump PR (#85) és a manifesztek Trivy config vizsgálata; a kind + Argo CD szinkron igazolt (T6.4/2a); a verzióváltás és a rollback (`git revert`) kind-en, CI-ban igazolt (T6.4/2b) |
+| GitOps (5) | sima manifestek (`deploy/`), Argo CD `Application`; bizonyított: a valódi Argo CD sync kind-en, helyben és CI-ban (T6.4/2a); a verzióváltás és a rollback kind-en igazolt (T6.4/2b) |
 | IaC (5) | Terraform (Azure VM, NSG, IP, storage) megtartva: `fmt`, `validate`, offline `terraform test` a CI-ban; `apply` nincs |
 | Observability és SLO (7) | Compose-profil: Prometheus, Grafana, exporterek; két mérhető SLO (rendelkezésre állás, p95), dashboard |
 | Recovery (4) | helyi backup és restore szkript; ténylegesen végrehajtott, ellenőrzött visszaállítás mért RPO/RTO-val |
@@ -101,7 +101,7 @@ Hatókör: a rendszert nem telepítjük Azure-ba vagy más publikus felhőbe. A 
 | T6.3 ✅ | Telepítési és futtatási útmutató (előfeltételek, `.env`, parancsok Windows, Linux, macOS); tiszta gépen reprodukálható indítás, secret nélküli `.env.example`, `.gitattributes` |
 | T6.4/1 ✅ | CI: image tag PR-ban a `deploy/`-ban (branch protection megkerülése nélkül) |
 | T6.4/2a ✅ | Külön indítható CI-job: kind, Argo CD, a `deploy/app` valódi szinkronja smoke teszttel (helyben és CI-ban igazolt) |
-| T6.4/2b ✖ | Deploy és rollback (`git revert`) eldobható `ci/gitops-*` ágon, smoke teszttel: **nem készül el** (hatókör-lezárás), a backlogban sincs |
+| T6.4/2b ✅ | Verzióváltás és rollback (`git revert`) eldobható `gitops-drill-*` ágon kind-ben, smoke teszttel (CI-futás 47506535654) |
 
 ## M7 – Observability és recovery
 
