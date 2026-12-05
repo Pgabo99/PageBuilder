@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Enums\PublishStatus;
 use App\Models\Website;
 use App\Services\SitePublisher;
+use App\Support\Metrics;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Log;
@@ -30,7 +31,7 @@ class PublishWebsite implements ShouldQueue
     }
 
     // Idempotens: ismételt futtatás ugyanazt a kimenetet adja.
-    public function handle(SitePublisher $publisher): void
+    public function handle(SitePublisher $publisher, Metrics $metrics): void
     {
         $website = Website::find($this->websiteId);
 
@@ -38,6 +39,7 @@ class PublishWebsite implements ShouldQueue
             return;
         }
 
+        $startedAt = hrtime(true);
         $website->forceFill(['publish_status' => PublishStatus::Running])->save();
 
         $publisher->publish($website);
@@ -53,11 +55,17 @@ class PublishWebsite implements ShouldQueue
             'published_slug' => $website->slug,
             'publish_error' => null,
         ])->save();
+
+        $seconds = (hrtime(true) - $startedAt) / 1e9;
+        $metrics->recordSuccess($seconds);
+        Log::info('Website published', ['website_id' => $this->websiteId, 'duration_ms' => (int) round($seconds * 1000)]);
     }
 
     public function failed(Throwable $exception): void
     {
-        Log::error('Website publishing failed', ['website_id' => $this->websiteId, 'exception' => $exception]);
+        // Csak azonosító és kivételosztály: az üzenet SQL-kötéseket vagy felhasználói tartalmat is hordozhat.
+        Log::error('Website publishing failed', ['website_id' => $this->websiteId, 'exception_class' => $exception::class]);
+        app(Metrics::class)->recordFailure();
 
         // A felhasználónak általános üzenet: belső részlet nem szivárog ki.
         Website::whereKey($this->websiteId)->update([

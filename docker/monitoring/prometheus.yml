@@ -21,6 +21,11 @@ scrape_configs:
       - targets: ["nginxlog-exporter:4040"]
         labels: { layer: real }
 
+  # Alkalmazásmetrikák (publikálás, queue): a Nginx belső, nem publikált portján át a backend /metrics végpontja.
+  - job_name: app
+    static_configs:
+      - targets: ["nginx:9102"]
+
   # Szintetikus réteg: a blackbox exporter próbái, forgalomtól függetlenek (layer="synthetic").
   - job_name: synthetic
     scrape_interval: 5s
