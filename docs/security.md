@@ -23,6 +23,12 @@
 | Sérülékeny függőség vagy image | `composer audit`, `npm audit`, Trivy; HIGH/CRITICAL blokkolja az élesítést |
 | Ellátási lánc a CI-ban | SHA-ra rögzített actionök, rögzített eszközverziók, minimális `permissions` |
 
+## SPA-oldali fejlécek (halasztva)
+
+**Jelenlegi korlát:** a SPA-t kiszolgáló Nginx (`default.conf`, `prod.conf`) csak `X-Frame-Options` és `X-Content-Type-Options` fejlécet küld; a SPA-hoz nincs `Content-Security-Policy` és `Referrer-Policy`. A CSP csak a felhasználói tartalmat kiszolgáló `/sites/` alatt van érvényben. A SPA XSS-védelme ezért a keretrendszer escapingjén múlik (nincs `v-html`, nincs iframe), nem böngészőoldali szabályon.
+
+**Halasztott javaslat (#350):** csak `prod.conf`-ban, `location /`: `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'` és `Referrer-Policy: strict-origin-when-cross-origin`. Bevezetés előtt `Content-Security-Policy-Report-Only` móddal, böngészős ellenőrzéssel; a Vite dev szerverre (HMR, eval) nem alkalmazható. A konfiguráció nem változott.
+
 **Terv és megvalósult:** a táblázat a bővített terv. Megvalósult: IDOR (Policy, 404), Blade escaping és a saját Markdown-részhalmaz (`App\Support\Markdown`, csak engedélyezett elemek; a táblázat `league/commonmark`-beállításai nem érvényesek), a publikált oldalak CSP-je, CSRF (Sanctum), a login és a regisztráció rate limitje, Eloquent, `composer audit`, `npm audit`, Trivy, SHA-ra rögzített actionök, valamint a `check-secrets.sh`. **Terv, nem megvalósított:** média (feltöltés, `X-Accel-Redirect`, a `media_id`/`target_page_id` ellenőrzés), Sealed Secrets, OIDC, Gitleaks, NetworkPolicy, `/metrics` és az Azure NSG (a Terraform kész, de nem telepített).
 
 ## Secret-ellenőrzés (megvalósítva)
